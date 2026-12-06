@@ -85,6 +85,10 @@ const recall = [
                 link: '/shuttle-recall/projections/overview'
             },
             {
+                text: 'Middleware',
+                link: '/shuttle-recall/middleware'
+            },
+            {
                 text: 'Walkthrough',
                 link: '/shuttle-recall/walkthrough'
             },

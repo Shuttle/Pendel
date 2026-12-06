@@ -2,9 +2,48 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2026-12 — `Shuttle.Pipelines` archived
+
+`Shuttle.Pipelines` and `Shuttle.Pipelines.OpenTelemetry` are no longer maintained; the last version is `21.0.4`.  No Shuttle package depends on them any longer: [Shuttle.Middleware](/shuttle/shuttle-middleware) replaces them in `Shuttle.Hopper` (from `23.0.0`), `Shuttle.Recall` (from `24.0.0`), and `Shuttle.Mediator` (from `22.0.0`).
+
+The documentation has been moved to the [archive](/archive/shuttle-pipelines) for existing code that still depends on the packages.
+
+## 2026-12 — New package: `Shuttle.Middleware`
+
+[Shuttle.Middleware](/shuttle/shuttle-middleware) provides typed, composable middleware with named insertion points. A composite middleware (`Middleware<TState>`) invokes an ordered chain of middleware (`IMiddleware<TState>`) in which each middleware wraps everything downstream of it, so ambient context such as a `TransactionScope` or an `AsyncLocal` value flows to all downstream middleware. Each middleware type is also an anchor, so other packages can insert middleware before or after it, replace it, or remove it without changing the composite middleware.
+
+Available from version `1.0.0`:
+
+| Feature | Description |
+| --- | --- |
+| Typed state | Every invocation receives a new state instance. `IMiddleware<in TState>` is contravariant, so a middleware written against a capability interface (or `object`) can be used in any composite middleware whose state implements it. Data that is not part of the state goes into `context.Features` (`IFeatureCollection`). |
+| Definitions | `services.AddMiddleware().AddMiddleware<TMiddleware>(definition => ...)` defines the base chain; `ConfigureMiddleware<TMiddleware>` modifies it using `InsertBefore`, `InsertAfter`, `Replace`, and `Remove`, always after the base definition, regardless of registration order. |
+| Delegate middleware | `Add`, `InsertBefore`, and `InsertAfter` accept in-line delegates, like ASP.NET Core's `app.Use`; `Run` appends a terminal delegate, like `app.Run`. |
+| Nesting | A composite middleware is itself a middleware, so composite middleware can be nested; this replaces the stages of [Shuttle.Pipelines](/archive/shuttle-pipelines). |
+| Validation | Every definition is validated (missing anchors, duplicates, incompatible state, unregistered middleware, a terminal middleware that is not last) on host startup (`ValidateOnStart`) or when first used, with all errors reported together. |
+| Aborting | A middleware has to call either `next` or `context.Abort()`; returning without doing either throws an `InvalidOperationException`. `InvokeAsync` returns `false` when the invocation was aborted. |
+| Observability | `MiddlewareOptions` raises `MiddlewareStarting`, `MiddlewareCompleted`, `MiddlewareAborted`, and `MiddlewareFailed` for every middleware, without any changes to the middleware. |
+
+## 2026-12 — `Shuttle.Hopper` built on `Shuttle.Middleware`
+
+**BREAKING**: `Shuttle.Hopper` no longer depends on `Shuttle.Pipelines`.  All message processing is performed by composite middleware ([Shuttle.Middleware](/shuttle/shuttle-middleware)), so functionality can be inserted before or after any part of the processing without changing Hopper.  See [Middleware](/shuttle-hopper/guide/essentials/middleware).
+
+Applies to all `Shuttle.Hopper` packages from version `23.0.0`:
+
+| Change | Upgrading |
+| --- | --- |
+| The pipelines (`InboxMessagePipeline`, `OutboxPipeline`, `DeferredMessagePipeline`, `TransportMessagePipeline`, `DispatchTransportMessagePipeline`, `StartupPipeline`, `ShutdownPipeline`), their observers, `StateKeys` and the `IState` extensions have been removed. | Use the corresponding composite middleware (`InboxMessageMiddleware`, `OutboxMiddleware`, and so on).  Replace a custom observer with a middleware that is inserted using `services.ConfigureMiddleware<TMiddleware>(...)`. |
+| `ITransport` operations take an `IMiddlewareContext` in place of an `IPipeline`. | Update custom `ITransport` implementations; use `context.GetTransportMessage()` to obtain the `TransportMessage` of the invocation. |
+| `IHandlerContext.State` has been replaced by `IHandlerContext.Context` (`IMiddlewareContext<IInboxMessageState>`). | Read values from `context.Context.State` (or `context.Context.Features`). |
+| Event arguments derive from `MiddlewareContextEventArgs` (with a `Context` property) in place of `PipelineEventArgs` / `PipelineContextEventArgs`; `DeferredMessageReturned` is an `AsyncEvent<MiddlewareContextEventArgs>`. | Replace `args.Pipeline` with `args.Context`. |
+| `IBusPolicy` methods take `(IMiddlewareContext<IMessageFailureState> context, Exception exception)`. | Update custom policies. |
+| `IMessageHandlerInvoker.InvokeAsync` takes an `IMiddlewareContext<IInboxMessageState>`. | Update custom invokers. |
+| `Shuttle.Hopper.OpenTelemetry` traces composite middleware invocations using `TraceContextMiddleware` and `MessageActivityMiddleware`; `PipelineOptionsTelemetryExtensions` has been replaced by `MiddlewareOptionsTelemetryExtensions`. | Activities are named after the composite middleware type rather than the pipeline type. |
+| `Shuttle.Hopper.SqlServer.Queue` and `Shuttle.Hopper.SqlServer.Subscription` use middleware (`OutboxTransactionMiddleware<TDbContext>`, `SubscriptionMiddleware`) in place of hosted services and observers. | No changes are required when using `UseOutboxDbContext<TDbContext>()` and `UseSqlServerSubscription(...)`. |
+
 ## 2026-12 — `Shuttle.Mediator` built on `Shuttle.Middleware`
 
-**BREAKING**: `IMediator` now invokes a composite middleware ([Shuttle.Middleware](https://github.com/Shuttle/Shuttle.Middleware)) for every message that is sent. The default `MediatorMiddleware` contains only the `IParticipantInvoker` middleware, which invokes the participants, so additional middleware (validation, transactions, logging) may be inserted before or after the participants without changing them. See [Shuttle.Mediator](/shuttle/shuttle-mediator#middleware).
+**BREAKING**: `IMediator` now invokes a composite middleware ([Shuttle.Middleware](/shuttle/shuttle-middleware)) for every message that is sent. The default `MediatorMiddleware` contains only the `IParticipantInvoker` middleware, which invokes the participants, so additional middleware (validation, transactions, logging) may be inserted before or after the participants without changing them. See [Shuttle.Mediator](/shuttle/shuttle-mediator#middleware).
 
 Applies to `Shuttle.Mediator` and `Shuttle.Mediator.OpenTelemetry` from version `22.0.0`:
 
@@ -14,6 +53,20 @@ Applies to `Shuttle.Mediator` and `Shuttle.Mediator.OpenTelemetry` from version 
 | `SendAsync` returns `Task<bool>` instead of `Task`. | `false` indicates that a middleware aborted the invocation; `SendEventArgs.Completed` exposes the same in the `Sent` event. Recompile against the new version. |
 | The `Mediator` constructor no longer takes an `IParticipantDelegateProvider`. | Resolve `IMediator` from the service provider rather than constructing `Mediator` directly; participant delegates are invoked by `IParticipantInvoker`. |
 | `MediatorBuilder` adds `ConfigureMiddleware`, `ConfigureMiddleware<TMiddleware>`, `AddMiddleware<TMiddleware>`, and `AddMiddleware<TService, TImplementation>`. | Optional: register mediator middleware and invoke a specific one using `mediator.SendAsync<TMiddleware>(message)`. |
+
+## 2026-12 — `Shuttle.Recall` built on `Shuttle.Middleware`
+
+**BREAKING**: `Shuttle.Recall` no longer depends on `Shuttle.Pipelines`.  Every event store operation and every projection event is processed by composite middleware ([Shuttle.Middleware](/shuttle/shuttle-middleware)), so functionality can be inserted before or after any part of the processing without changing Recall.  See [Middleware](/shuttle-recall/middleware).
+
+Applies to all `Shuttle.Recall` packages from version `24.0.0`:
+
+| Change | Upgrading |
+| --- | --- |
+| The pipelines (`GetEventStreamPipeline`, `SaveEventStreamPipeline`, `RemoveEventStreamPipeline`, `AssembleEventEnvelopePipeline`, `GetEventEnvelopePipeline`, `EventProcessorStartupPipeline`, `EventProcessingPipeline`), their observers, pipeline events, `StateKeys` and the `PipelineStateExtensions` have been removed. | Use the corresponding composite middleware (`GetEventStreamMiddleware`, `SaveEventStreamMiddleware`, and so on) and their typed state classes (`SaveEventStreamState`, `EventProcessingState`, and so on).  Replace a custom observer with a middleware that is inserted using `services.ConfigureMiddleware<TMiddleware>(...)`. |
+| `IProjectionEventService` methods take an `IMiddlewareContext<EventProcessingState>` in place of an `IPipelineContext<T>`, and `PipelineFailedAsync` has been replaced by `EventProcessingFailedAsync(context, exception, cancellationToken)`. | Update custom `IProjectionEventService` implementations; read the projection event from `context.State.ProjectionEvent` in place of `pipeline.State.GetProjectionEvent()`. |
+| `IEventHandlerInvoker.InvokeAsync` takes an `IMiddlewareContext<EventProcessingState>`. | Update custom invokers. |
+| `EventHandledEventArgs`, `ImmediateConsistencyFailedEventArgs` and `PrimitiveEventsSavedEventArgs` derive from `MiddlewareContextEventArgs` (with a `Context` property) in place of exposing the pipeline. | Replace `args.Pipeline` with `args.Context`. |
+| `Shuttle.Recall.OpenTelemetry` no longer refers to `Shuttle.Pipelines.OpenTelemetry`. | Remove `services.AddPipelines().AddOpenTelemetry()` and the `Shuttle.Pipelines` meter; subscribe to the `MiddlewareOptions` events for middleware-level instrumentation. |
 
 ## 2026-11 — Hopper implementation options moved under `Shuttle:Hopper`
 

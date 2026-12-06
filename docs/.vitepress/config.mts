@@ -1,4 +1,5 @@
 import { default as access } from "../shuttle-access/sidebar";
+import { default as archive } from "../archive/sidebar";
 import { default as core } from "../shuttle/sidebar";
 import { default as extensions } from "../shuttle-extensions/sidebar";
 import { default as hopper } from "../shuttle-hopper/sidebar";
@@ -7,6 +8,13 @@ import { default as recall } from "../shuttle-recall/sidebar";
 import { defineConfig } from "vitepress";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
+
+// Snapshots of previous versions, built by build-snapshots.sh into the build output (not served by `docs:dev`).
+// `target` forces a full page load, since a snapshot is a separate site and client-side routing would give a 404.
+const snapshots = [
+  { text: "2026.1", link: "/2026.1/", target: "_self" },
+  { text: "v-previous", link: "/pre-v21/", target: "_self" },
+];
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -91,8 +99,8 @@ export default defineConfig({
                 link: "/shuttle/shuttle-cron",
               },
               {
-                text: "Pipelines",
-                link: "/shuttle/shuttle-pipelines",
+                text: "Middleware",
+                link: "/shuttle/shuttle-middleware",
               },
               {
                 text: "Platform",
@@ -123,16 +131,8 @@ export default defineConfig({
         ],
       },
       {
-        text: "2026.2",
+        text: "2026.12",
         items: [
-          {
-            text: "2026.1",
-            link: "https://shuttle.github.io/pendel-2026.1/",
-          },
-          {
-            text: "v-previous",
-            link: "https://shuttle.github.io/pendel-pre-v21/",
-          },
           {
             text: "Upgrade guide",
             activeMatch: `^/upgrade-v21`,
@@ -143,11 +143,22 @@ export default defineConfig({
             activeMatch: `^/changelog`,
             link: "/changelog",
           },
+          {
+            text: "Archive",
+            activeMatch: `^/archive/`,
+            link: "/archive/",
+          },
+          // a group is rendered after a divider
+          {
+            text: "Previous versions",
+            items: snapshots,
+          },
         ],
       },
     ],
     sidebar: {
       ...access,
+      ...archive,
       ...core,
       ...extensions,
       ...hopper,

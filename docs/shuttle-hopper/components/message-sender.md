@@ -10,7 +10,7 @@ The purpose of the `IMessageSender` is to abstract sending and publishing capabi
 Task DispatchAsync(TransportMessage transportMessage, CancellationToken cancellationToken = default);
 ```
 
-This method invokes the `DispatchTransportMessagePipeline` to have the given `TransportMessage` enqueued on the target transport as specified by the `RecipientInboxWorkTransportUri` of the `TransportMessage`.
+This method invokes the `DispatchTransportMessageMiddleware` to have the given `TransportMessage` enqueued on the target transport as specified by the `RecipientInboxWorkTransportUri` of the `TransportMessage`.
 
 ### SendAsync
 

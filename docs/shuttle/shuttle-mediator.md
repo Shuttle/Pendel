@@ -1,6 +1,6 @@
 # Shuttle.Mediator
 
-The Shuttle.Mediator package provides a [mediator pattern](https://en.wikipedia.org/wiki/Mediator_pattern) implementation built on [Shuttle.Middleware](https://github.com/Shuttle/Shuttle.Middleware).
+The Shuttle.Mediator package provides a [mediator pattern](https://en.wikipedia.org/wiki/Mediator_pattern) implementation built on [Shuttle.Middleware](/shuttle/shuttle-middleware).
 
 ## Packages
 
@@ -188,7 +188,7 @@ services.AddMediator()
 await mediator.SendAsync<TransactionalMediatorMiddleware>(new UserCreated { UserName = "john.doe" });
 ```
 
-All middleware definitions are validated by `Shuttle.Middleware`: on host startup, or when first used.  See the [Shuttle.Middleware](https://github.com/Shuttle/Shuttle.Middleware) documentation for nesting, aborting, ambient context (e.g. `TransactionScope`), and the per-middleware events on `MiddlewareOptions`.
+All middleware definitions are validated by `Shuttle.Middleware`: on host startup, or when first used.  See the [Shuttle.Middleware](/shuttle/shuttle-middleware) documentation for nesting, aborting, ambient context (e.g. `TransactionScope`), and the per-middleware events on `MiddlewareOptions`.
 
 ## `IParticipant` implementations
 
@@ -213,9 +213,3 @@ The `MediatorOptions` class provides the following events:
 - `Sent`: An `AsyncEvent<SendEventArgs>` that is raised after the middleware has been invoked; `SendEventArgs.Completed` is `false` when a middleware aborted the invocation.  `Sent` is not raised when the middleware throws an exception.
 
 The lifecycle events of each individual middleware are available on `MiddlewareOptions` (see `services.AddMiddleware(options => ...)`).
-
-## Considerations
-
-If you have a rather predictable sequential workflow and you require something with faster execution then you may wish to consider the [Shuttle.Pipelines](/shuttle/shuttle-pipelines) package.  
-
-Performing a benchmark for your use-case would be able to indicate the more suitable option.

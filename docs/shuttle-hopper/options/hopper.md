@@ -65,7 +65,7 @@ The `IIdentityProvider` implementation is responsible for honouring the `CacheId
 
 ## Events
 
-The `HopperOptions` provides several `AsyncEvent` properties that allow you to hook into various stages of the message processing pipeline.
+The `HopperOptions` provides several `AsyncEvent` properties that allow you to hook into various stages of message processing.  The event arguments that are raised within a [middleware](../guide/essentials/middleware.md) invocation derive from `MiddlewareContextEventArgs`, which exposes the `IMiddlewareContext` of the invocation as `Context`.
 
 | Event | Description |
 | --- | --- |

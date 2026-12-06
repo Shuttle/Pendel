@@ -12,10 +12,12 @@ Each one of these processing streams is called a **projection**.  All events for
 
 | Property | Default | Description |
 |----------|---------|-------------|
+| `AutoStart` | `true` | Whether the hosted service starts the [`EventProcessor`](#eventprocessor) when the host starts. When `false`, call `IEventProcessor.StartAsync`/`StopAsync` yourself |
 | `IncludedProjections` | `[]` | Names of the projections the `EventProcessor` should run. If empty, every registered projection is eligible (subject to `ExcludedProjections`). May not be specified together with `ExcludedProjections` |
 | `ExcludedProjections` | `[]` | Names of the projections to exclude from processing when `IncludedProjections` is empty. May not be specified together with `IncludedProjections` |
 | `ProjectionThreadCount` | `5` | Number of threads used to process projections concurrently |
 | `ProjectionProcessorIdleDurations` | *(see below)* | Successive idle-wait durations used between projection-processing passes when nothing was available; the last entry repeats once exhausted. Defaults to `EventProcessingOptions.DefaultProjectionProcessorIdleDurations` when left empty |
+| `ProjectionProcessorFailureDurations` | *(see below)* | Durations for which a projection is deferred when the processing of its event fails, indexed by the projection's consecutive failure count (the last entry is used once exhausted; the count is reset once the projection succeeds again). Defaults to `EventProcessingOptions.DefaultProjectionProcessorFailureDurations` (`1s`, `5s`, `15s`, `30s`, `1m`, `2m`, `5m`) when left empty |
 | `DefaultDeferredDuration` | `00:00:05` | Default delay used by [`Defer`](#ieventhandlercontext) when no explicit delay is passed |
 | `ImmediateConsistency` | *(see below)* | Options controlling [immediate consistency](#immediate-consistency) processing |
 
@@ -24,10 +26,12 @@ Each one of these processing streams is called a **projection**.  All events for
   "Shuttle": {
     "Recall": {
       "EventProcessing": {
+        "AutoStart": true,
         "IncludedProjections": [],
         "ExcludedProjections": [],
         "ProjectionThreadCount": 5,
         "ProjectionProcessorIdleDurations": [ "00:00:00.250", "00:00:00.250", "00:00:00.250", "00:00:00.250", "00:00:00.500", "00:00:00.500", "00:00:01" ],
+        "ProjectionProcessorFailureDurations": [ "00:00:01", "00:00:05", "00:00:15", "00:00:30", "00:01:00", "00:02:00", "00:05:00" ],
         "DefaultDeferredDuration": "00:00:05",
         "ImmediateConsistency": {
           "Enabled": false,
@@ -40,13 +44,17 @@ Each one of these processing streams is called a **projection**.  All events for
 }
 ```
 
-`EventProcessingOptions.EventHandled` and `EventProcessingOptions.ImmediateConsistencyFailed` are code-only `AsyncEvent` hooks (not bindable from JSON) — see [Immediate Consistency](#immediate-consistency) below for the latter.
+`EventProcessingOptions.EventHandled` and `EventProcessingOptions.ImmediateConsistencyFailed` are code-only `AsyncEvent` hooks (not bindable from JSON) — see [Immediate Consistency](#immediate-consistency) below for the latter.  Their event arguments (`EventHandledEventArgs` and `ImmediateConsistencyFailedEventArgs`) derive from `MiddlewareContextEventArgs`, which exposes the `IMiddlewareContext` of the invocation as `Context`.
 
 ## EventProcessor
 
-An `EventProcessor` instance is used to manage all the projections.  `Projection` instances may be added to the `EventProcessor` and each runs on its own thread.  In contrast to normal message processing there is no **poison** queue and no retries.  If processing fails for any reason the process should be terminated.
+The `IEventProcessor` manages all the projections.  When at least one projection has been registered, `AddRecall` registers a hosted service that starts and stops the `IEventProcessor` along with the host (unless `AutoStart` is `false`).
 
-This applies to the *eventual* processing performed by the `EventProcessor` itself.  A projection handler invoked via [immediate consistency](#immediate-consistency) that throws does not terminate the process — see below.
+Starting the processor invokes the `EventProcessorStartupMiddleware`, which creates and starts a thread pool of `ProjectionThreadCount` threads.  Each thread repeatedly invokes the `EventProcessingMiddleware`, which retrieves the next projection event from the [`IProjectionEventService`](#iprojectioneventservice), handles it, and acknowledges it — see [Middleware](/shuttle-recall/middleware).
+
+In contrast to normal message processing there is no **poison** queue.  When the processing of a projection event fails, the `IProjectionEventService` is notified (`EventProcessingFailedAsync`) and the projection is deferred for the relevant `ProjectionProcessorFailureDurations` entry, after which the event is retried.  Since events within a projection are processed in sequence, the projection does not advance past the failing event.
+
+A projection handler invoked via [immediate consistency](#immediate-consistency) that throws raises `ImmediateConsistencyFailed` instead — see below.
 
 ## Projection
 
@@ -142,7 +150,9 @@ await eventStore.SaveAsync(eventStream, builder =>
 });
 ```
 
-Either way, `IncludedProjections`/`ExcludedProjections` on `ImmediateConsistency` decide which projections are actually handled immediately — these are separate from, and unrelated to, the top-level `EventProcessing.IncludedProjections`/`ExcludedProjections` that decide which projections the `EventProcessor` handles at all.
+When turned on globally, `IncludedProjections`/`ExcludedProjections` on `ImmediateConsistency` decide which projections are handled immediately.  An explicit per-save request applies to **every** registered projection: `IncludedProjections`/`ExcludedProjections` are not applied to it.  These options are separate from, and unrelated to, the top-level `EventProcessing.IncludedProjections`/`ExcludedProjections` that decide which projections the `EventProcessor` handles at all.
+
+Immediate consistency is performed by the `IImmediateConsistencyMiddleware`, the last middleware of the `SaveEventStreamMiddleware` (see [Middleware](/shuttle-recall/middleware)), and requires an `IProjectionEventService` to be registered.
 
 If a projection's handler throws while being invoked immediately, the event is not lost.  `RecallOptions.EventProcessing.ImmediateConsistencyFailed` is raised, and the `EventProcessor` will still pick up and retry the event on its next pass, just as it would for any other event:
 
@@ -164,30 +174,33 @@ The `IProjectionEventService` interface is implemented by a technology-specific 
 ```c#
 public interface IProjectionEventService
 {
-    Task AcknowledgeAsync(IPipelineContext<AcknowledgeEvent> pipelineContext, CancellationToken cancellationToken = default);
-    Task<ProjectionEvent?> RetrieveAsync(IPipelineContext<RetrieveEvent> pipelineContext, CancellationToken cancellationToken = default);
-    Task DeferAsync(IPipelineContext<HandleEvent> pipelineContext, CancellationToken cancellationToken = default);
-    Task PipelineFailedAsync(IPipelineContext<PipelineFailed> pipelineContext, CancellationToken cancellationToken = default);
+    Task AcknowledgeAsync(IMiddlewareContext<EventProcessingState> context, CancellationToken cancellationToken = default);
+    Task<ProjectionEvent?> RetrieveAsync(IMiddlewareContext<EventProcessingState> context, CancellationToken cancellationToken = default);
+    Task DeferAsync(IMiddlewareContext<EventProcessingState> context, CancellationToken cancellationToken = default);
+    Task EventProcessingFailedAsync(IMiddlewareContext<EventProcessingState> context, Exception exception, CancellationToken cancellationToken = default);
     Task ProjectionEventHandledAsync(string projectionName, Guid eventId, CancellationToken cancellationToken = default);
 }
 ```
 
+Each method, other than `ProjectionEventHandledAsync`, is called by a middleware of the `EventProcessingMiddleware` (see [Middleware](/shuttle-recall/middleware)) and receives the `IMiddlewareContext<EventProcessingState>` of the invocation.  The `EventProcessingState` exposes the following:
+
+| Member | Description |
+|--------|-------------|
+| `ProcessorThreadManagedThreadId` | The managed thread id of the processor thread that is processing the event |
+| `ProjectionEvent` | The `ProjectionEvent` returned by `RetrieveAsync`; `null` until an event has been retrieved |
+| `EventEnvelope` / `DomainEvent` | The deserialized `EventEnvelope` of the projection event, and the domain event that it contains |
+| `DeferredUntil` / `HasBeenDeferred` | Set when the handler deferred the event |
+| `WorkPerformed` | Whether a projection event has been retrieved |
+
 ### RetrieveAsync
 
-Returns the next `ProjectionEvent` that needs to be processed, or `null` if there is nothing to do:
+Called by the `IRetrieveProjectionEventMiddleware`.  Returns the next `ProjectionEvent` that needs to be processed, or `null` if there is nothing to do, in which case the invocation is aborted:
 
 ``` c#
-public class ProjectionEvent
+public class ProjectionEvent(Projection projection, PrimitiveEvent primitiveEvent, bool alreadyHandled = false)
 {
-    public ProjectionEvent(Projection projection, PrimitiveEvent primitiveEvent, bool alreadyHandled = false)
-    {
-        Projection = Guard.AgainstNull(projection);
-        PrimitiveEvent = Guard.AgainstNull(primitiveEvent);
-        AlreadyHandled = alreadyHandled;
-    }
-
-    public Projection Projection { get; }
     public PrimitiveEvent PrimitiveEvent { get; }
+    public Projection Projection { get; }
 
     // Set by the event-processing implementation when this event has already been handled by this
     // projection via immediate consistency. The handler is skipped, but the projection's checkpoint
@@ -198,19 +211,19 @@ public class ProjectionEvent
 
 ### AcknowledgeAsync
 
-Indicates that a projection event has been processed.  The pipeline state contains the relevant object:
+Called by the `IAcknowledgeEventMiddleware` to indicate that a projection event has been processed.  The state contains the relevant object:
 
 ``` c#
-var projectionEvent = Guard.AgainstNull(pipelineContext).Pipeline.State.GetProjectionEvent();
+var projectionEvent = Guard.AgainstNull(context.State.ProjectionEvent);
 ```
 
 ### DeferAsync
 
-Called when a handler has requested that the current event be deferred (see [`Defer`](#ieventhandlercontext) above), so the implementation can requeue/postpone it for later re-processing.
+Called by the `IHandleEventMiddleware` when a handler has requested that the current event be deferred (see [`Defer`](#ieventhandlercontext) above), so the implementation can postpone it for later re-processing (`context.State.DeferredUntil`).  The invocation is then aborted, so the event is not acknowledged.
 
-### PipelineFailedAsync
+### EventProcessingFailedAsync
 
-Called when the event-processing pipeline itself fails, giving the implementation a chance to record or react to the failure.
+Called by the `IEventProcessingFailureMiddleware`, the outermost middleware of the `EventProcessingMiddleware`, when any of the following middleware throws, giving the implementation a chance to roll back, record the failure, and defer the projection (see `ProjectionProcessorFailureDurations` under [Configuration](#configuration)).  `context.State.ProjectionEvent` is `null` when the failure occurred before a projection event was retrieved.  The invocation is then aborted.
 
 ### ProjectionEventHandledAsync
 

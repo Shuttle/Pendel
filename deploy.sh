@@ -6,6 +6,9 @@ set -e
 # build
 npm run docs:build
 
+# build the frozen snapshots (`snapshot/*` tags) into sub-folders, e.g. /2026.1/
+sh ./build-snapshots.sh
+
 # navigate into the build output directory
 cd docs/.vitepress/dist
 

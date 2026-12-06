@@ -1,6 +1,6 @@
 # Message Handler Invoker
 
-An implementation of the `IMessageHandlerInvoker` interface is used to invoke a message handler for the given message in the `HandleMessage` pipeline stage.
+An implementation of the `IMessageHandlerInvoker` interface is used by the `IHandleMessageMiddleware` of the `InboxMessageMiddleware` to invoke a message handler for the received message.
 
 If you do not specify your own implementation of the `IMessageHandlerInvoker` the default `MessageHandlerInvoker` will be used.  This invoker makes use of the `IServiceProvider` to create the required message handler.
 
@@ -9,10 +9,10 @@ If you do not specify your own implementation of the `IMessageHandlerInvoker` th
 ### InvokeAsync
 
 ``` c#
-ValueTask<bool> InvokeAsync(IPipelineContext<HandleMessage> pipelineContext, CancellationToken cancellationToken = default);
+ValueTask<bool> InvokeAsync(IMiddlewareContext<IInboxMessageState> context, CancellationToken cancellationToken = default);
 ```
 
-Invoke the message handler using the data contained in the given `pipelineContext`.
+Invoke the message handler for the `Message` (and `TransportMessage`) contained in the state of the given middleware `context`.  Returns `true` when a message handler has been invoked; else `false`.
 
 # MessageHandlerInvoker
 

@@ -18,6 +18,7 @@ The `EventStore` property (`EventStoreOptions`) governs how domain events are ap
 | `EventHandlingMethodName` | `"On"` | Name of the convention-based method invoked for each event, e.g. `private void On(SomeEvent someEvent)` (see [`Apply`](#apply) below) |
 | `BindingFlags` | `Instance, NonPublic` | Reflection binding flags used to locate that method on the target object |
 | `PrimitiveEventSequencerIdleDurations` | *(see below)* | Successive idle-wait durations used between primitive-event-sequencing passes when nothing was sequenced; the last entry repeats once exhausted. Defaults to `EventStoreOptions.DefaultPrimitiveEventSequencerIdleDurations` when left empty. Only relevant once sequencing has been enabled via `RecallBuilder.RegisterPrimitiveEventSequencing()` |
+| `PrimitiveEventsSaved` | | Code-only `AsyncEvent<PrimitiveEventsSavedEventArgs>` (not bindable from JSON) raised by the `ISavePrimitiveEventsMiddleware` once the primitive events of a save have been persisted. Its `Context` property exposes the `IMiddlewareContext` of the invocation |
 
 ```json
 {
@@ -34,6 +35,21 @@ The `EventStore` property (`EventStoreOptions`) governs how domain events are ap
 ```
 
 `RecallOptions.EventProcessing` (`EventProcessingOptions`) is documented in [Projections: Configuration](/shuttle-recall/projections/overview#configuration). `RecallOptions.Operation` is a code-only `AsyncEvent<OperationEventArgs>` hook (not bindable from JSON) raised around internal operations such as event-stream persistence and primitive-event sequencing — useful for logging/tracing.
+
+`IEventStore.GetAsync`, `SaveAsync` and `RemoveAsync` are performed by the `GetEventStreamMiddleware`, `SaveEventStreamMiddleware` and `RemoveEventStreamMiddleware` respectively, so functionality may be inserted into any of them — see [Middleware](/shuttle-recall/middleware).
+
+### Primitive event sequencing
+
+Saved primitive events are assigned a global `SequenceNumber` by an `IPrimitiveEventSequencer` (provided by the storage implementation, e.g. `Shuttle.Recall.SqlServer.Storage`), which projections use to process events in order.  Call `RegisterPrimitiveEventSequencing()` to run the sequencer in the background:
+
+```c#
+services
+    .AddRecall()
+    .UseSqlServerEventStorage(options => { ... })
+    .RegisterPrimitiveEventSequencing();
+```
+
+An `IPrimitiveEventSequencer` implementation has to be registered before `RegisterPrimitiveEventSequencing()` is called; otherwise an `ApplicationException` is thrown.
 
 ## EventStore
 
@@ -220,7 +236,7 @@ var stream = await store.GetAsync(id, builder =>
 public EventStreamBuilder WithImmediateConsistency()
 ```
 
-Only relevant on `SaveAsync`.  Requests [immediate consistency](/shuttle-recall/projections/overview#immediate-consistency) processing for this save, regardless of whether `RecallOptions.EventProcessing.ImmediateConsistency.Enabled` is set:
+Only relevant on `SaveAsync`.  Requests [immediate consistency](/shuttle-recall/projections/overview#immediate-consistency) processing for this save, regardless of whether `RecallOptions.EventProcessing.ImmediateConsistency.Enabled` is set.  The request applies to every registered projection; `ImmediateConsistency.IncludedProjections`/`ExcludedProjections` are not applied to it:
 
 ``` c#
 await store.SaveAsync(eventStream, builder =>

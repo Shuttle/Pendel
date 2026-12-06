@@ -109,6 +109,10 @@ const guide = [
                 text: 'Exception Handling',
                 link: '/shuttle-hopper/guide/essentials/exception-handling'
             },
+            {
+                text: 'Middleware',
+                link: '/shuttle-hopper/guide/essentials/middleware'
+            },
         ]
     },
 ];
