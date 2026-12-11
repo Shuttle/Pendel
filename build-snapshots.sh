@@ -37,7 +37,8 @@ if [ $# -eq 0 ]; then
   exit 0
 fi
 
-banner='<div style="position:fixed;bottom:12px;right:12px;z-index:100;padding:8px 14px;border-radius:8px;background:#b45309;color:#fff;font:500 14px/1.4 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)">Documentation for version __NAME__ &mdash; <a href="/" style="color:#fff;text-decoration:underline">view the latest version</a></div>'
+# `target` stops the snapshot's own client-side router from handling the link (it would stay within the snapshot)
+banner='<div style="position:fixed;bottom:12px;right:12px;z-index:100;padding:8px 14px;border-radius:8px;background:#b45309;color:#fff;font:500 14px/1.4 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)">Documentation for version __NAME__ &mdash; <a href="/" target="_self" style="color:#fff;text-decoration:underline">view the latest version</a></div>'
 
 mkdir -p "$work"
 
