@@ -2,6 +2,12 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2026-12 — `IHandlerContext.MiddlewareContext`
+
+`IHandlerContext.Context` has been renamed to `IHandlerContext.MiddlewareContext`, so that a message handler reads `context.MiddlewareContext.State` (or `context.MiddlewareContext.Features`) rather than `context.Context.State`.  `IHandlerContext.Context` remains as an obsolete member that returns `MiddlewareContext`, and will be removed in the next major version.
+
+Available in `Shuttle.Hopper` from version `23.1.0`.  Custom `IHandlerContext` implementations have to implement `MiddlewareContext` in place of `Context`.
+
 ## 2026-12 — `ToSelf` with an additional inbox name
 
 `TransportMessageBuilder.ToSelf(string inboxName)` sends a message to the [additional inbox](/shuttle-hopper/options/additional-inboxes#sending-to-an-additional-inbox) of the sending endpoint with the given name.  Unlike `ToInbox`, a name that has not been configured does not throw: a warning is logged and the message is sent to the primary inbox, so an endpoint may target an optional additional inbox that is not configured in every deployment.

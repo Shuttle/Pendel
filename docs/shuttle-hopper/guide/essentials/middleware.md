@@ -67,7 +67,7 @@ A middleware either calls `next` or calls `context.Abort()`.  Exceptions propaga
 
 ## Accessing the middleware context
 
-- **Message handlers**: `IHandlerContext.Context` is the `IMiddlewareContext<IInboxMessageState>` of the inbox invocation that is handling the message.
+- **Message handlers**: `IHandlerContext.MiddlewareContext` is the `IMiddlewareContext<IInboxMessageState>` of the inbox invocation that is handling the message.
 - **Events**: the event arguments that are raised within a middleware invocation (e.g. `MessageReceivedEventArgs`, `MessageSentEventArgs`, `HandlerExceptionEventArgs`) derive from `MiddlewareContextEventArgs`, which exposes its `Context`.
 - **Transports**: each `ITransport` operation receives the `IMiddlewareContext` of the invocation in which it is performed, and `context.GetTransportMessage()` returns the `TransportMessage` of the invocation, if any:
 
