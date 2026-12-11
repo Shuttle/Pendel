@@ -17,6 +17,18 @@ const access = [
                 link: '/shuttle-access/overview'
             },
             {
+                text: 'Identities',
+                link: '/shuttle-access/identities'
+            },
+            {
+                text: 'Consistency',
+                link: '/shuttle-access/consistency'
+            },
+            {
+                text: 'Configuration',
+                link: '/shuttle-access/configuration'
+            },
+            {
                 text: 'Docker',
                 link: '/shuttle-access/docker'
             },
@@ -27,6 +39,10 @@ const access = [
             {
                 text: 'Guide',
                 link: '/shuttle-access/guide'
+            },
+            {
+                text: 'Sessions',
+                link: '/shuttle-access/sessions'
             },
             {
                 text: 'JSON Web Tokens (JWT)',

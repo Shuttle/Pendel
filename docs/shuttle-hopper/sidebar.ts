@@ -100,10 +100,6 @@ const guide = [
                 text: 'Dependency Injection',
                 link: '/shuttle-hopper/guide/patterns/dependency-injection'
             },
-            {
-                text: 'Message Idempotence',
-                link: '/shuttle-hopper/guide/patterns/message-idempotence'
-            },
         ]
     },
     {
@@ -112,6 +108,10 @@ const guide = [
             {
                 text: 'Exception Handling',
                 link: '/shuttle-hopper/guide/essentials/exception-handling'
+            },
+            {
+                text: 'Middleware',
+                link: '/shuttle-hopper/guide/essentials/middleware'
             },
         ]
     },
@@ -241,6 +241,10 @@ const options = [
             {
                 text: 'Inbox',
                 link: '/shuttle-hopper/options/inbox'
+            },
+            {
+                text: 'Additional Inboxes',
+                link: '/shuttle-hopper/options/additional-inboxes'
             },
             {
                 text: 'Message Routes',

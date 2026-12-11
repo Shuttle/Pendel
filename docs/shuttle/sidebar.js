@@ -30,8 +30,8 @@ const sidebar = {
           link: "/shuttle/shuttle-mediator",
         },
         {
-          text: "Pipelines",
-          link: "/shuttle/shuttle-pipelines",
+          text: "Middleware",
+          link: "/shuttle/shuttle-middleware",
         },
         {
           text: "Platform",

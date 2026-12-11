@@ -1,0 +1,9 @@
+# Archive
+
+Documentation for packages that are no longer maintained.  These pages are kept so that existing code that still depends on the packages can be supported, but they are no longer updated and do not appear in the main navigation.
+
+The [change log](/changelog) links to the relevant archived page wherever a package was retired.
+
+| Package | Last version | Retired | Replaced by |
+| --- | --- | --- | --- |
+| [Shuttle.Pipelines](/archive/shuttle-pipelines) (and `Shuttle.Pipelines.OpenTelemetry`) | `21.0.4` | 2026-12 | [Shuttle.Middleware](/shuttle/shuttle-middleware) |

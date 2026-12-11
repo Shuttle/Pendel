@@ -1,5 +1,56 @@
 # Events
 
+## Configuration
+
+`Shuttle.Recall`'s core options are bound from a `RecallOptions` instance passed to `AddRecall`. `RecallOptions.SectionName` is `"Shuttle:Recall"`; this package does not bind the section automatically, so you would do so yourself:
+
+```c#
+services.AddRecall(options =>
+{
+    configuration.GetSection(RecallOptions.SectionName).Bind(options);
+});
+```
+
+The `EventStore` property (`EventStoreOptions`) governs how domain events are applied to an object via [`Apply`](#apply):
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `EventHandlingMethodName` | `"On"` | Name of the convention-based method invoked for each event, e.g. `private void On(SomeEvent someEvent)` (see [`Apply`](#apply) below) |
+| `BindingFlags` | `Instance, NonPublic` | Reflection binding flags used to locate that method on the target object |
+| `PrimitiveEventSequencerIdleDurations` | *(see below)* | Successive idle-wait durations used between primitive-event-sequencing passes when nothing was sequenced; the last entry repeats once exhausted. Defaults to `EventStoreOptions.DefaultPrimitiveEventSequencerIdleDurations` when left empty. Only relevant once sequencing has been enabled via `RecallBuilder.RegisterPrimitiveEventSequencing()` |
+| `PrimitiveEventsSaved` | | Code-only `AsyncEvent<PrimitiveEventsSavedEventArgs>` (not bindable from JSON) raised by the `ISavePrimitiveEventsMiddleware` once the primitive events of a save have been persisted. Its `Context` property exposes the `IMiddlewareContext` of the invocation |
+
+```json
+{
+  "Shuttle": {
+    "Recall": {
+      "EventStore": {
+        "EventHandlingMethodName": "On",
+        "BindingFlags": "Instance, NonPublic",
+        "PrimitiveEventSequencerIdleDurations": [ "00:00:00.250", "00:00:00.250", "00:00:00.250", "00:00:00.250", "00:00:00.500", "00:00:00.500", "00:00:01" ]
+      }
+    }
+  }
+}
+```
+
+`RecallOptions.EventProcessing` (`EventProcessingOptions`) is documented in [Projections: Configuration](/shuttle-recall/projections/overview#configuration). `RecallOptions.Operation` is a code-only `AsyncEvent<OperationEventArgs>` hook (not bindable from JSON) raised around internal operations such as event-stream persistence and primitive-event sequencing — useful for logging/tracing.
+
+`IEventStore.GetAsync`, `SaveAsync` and `RemoveAsync` are performed by the `GetEventStreamMiddleware`, `SaveEventStreamMiddleware` and `RemoveEventStreamMiddleware` respectively, so functionality may be inserted into any of them — see [Middleware](/shuttle-recall/middleware).
+
+### Primitive event sequencing
+
+Saved primitive events are assigned a global `SequenceNumber` by an `IPrimitiveEventSequencer` (provided by the storage implementation, e.g. `Shuttle.Recall.SqlServer.Storage`), which projections use to process events in order.  Call `RegisterPrimitiveEventSequencing()` to run the sequencer in the background:
+
+```c#
+services
+    .AddRecall()
+    .UseSqlServerEventStorage(options => { ... })
+    .RegisterPrimitiveEventSequencing();
+```
+
+An `IPrimitiveEventSequencer` implementation has to be registered before `RegisterPrimitiveEventSequencing()` is called; otherwise an `ApplicationException` is thrown.
+
 ## EventStore
 
 An `EventStream` contains events for a given `Guid` identifier and is kept outside of your object at all times.
@@ -59,7 +110,7 @@ public bool Removed { get; private set; }
 ### Remove
 
 ``` c#
-public void Remove()
+public EventStream Remove()
 ```
 
 This will set the `Removed` property to `true`.  When the `EventStream` is saved using an `IEventStore` implementation it is the responsibility of the event store to remove all the events associated with the `Id`.
@@ -67,7 +118,7 @@ This will set the `Removed` property to `true`.  When the `EventStream` is saved
 ### Commit
 
 ``` c#
-public void Commit()
+public EventStream Commit()
 ```
 
 Adds any appended events to the events and makes the initial version of the stream the current version which is the version number of the last event appended.
@@ -75,7 +126,7 @@ Adds any appended events to the events and makes the initial version of the stre
 ### Add
 
 ``` c#
-public void Add(object data)
+public EventStream Add(object @event)
 ```
 
 Adds a new event to the stream with the next version number applied.  This is an instance of any class.  Events will be defined by your domain:
@@ -121,10 +172,10 @@ Returns the events represented by the given `EventRegistrationType`.
 ### Apply
 
 ``` c#
-public void Apply(object instance);
+public EventStream Apply(object instance);
 ```
 
-Applies all the events in the stream against the given object by calling the `IEventMethodInvoker` provided to the event stream constructor. 
+Applies all the *committed* events in the stream (see [`GetEvents`](#getevents) above) against the given object by calling the `IEventMethodInvoker` provided to the event stream constructor. If the target object has no matching event-handling method for one of the events, an `UnhandledEventException` is thrown.
 
 The following is an example of an event method:
 
@@ -138,10 +189,61 @@ private void On(Sample.Events.v1.SomeEvent someEvent)
 ### ConcurrencyInvariant
 
 ``` c#
-public void ConcurrencyInvariant(int expectedVersion)
+public EventStream ConcurrencyInvariant(int expectedVersion)
 ```
 
 If the event stream's version is not at the `expectedVersion` an `EventStreamConcurrencyException` is thrown.
+
+### WithCorrelationId
+
+``` c#
+public EventStream WithCorrelationId(Guid correlationId)
+```
+
+Sets the `CorrelationId` used to determine projection sequencing (see [above](#eventstream)). Throws `InvalidOperationException` if a `CorrelationId` has already been set on the stream.
+
+`Add`, `Apply`, `Commit`, `ConcurrencyInvariant`, `Remove`, and `WithCorrelationId` all return the `EventStream` itself, so calls can be chained, e.g. `stream.WithCorrelationId(id).Add(eventA).Add(eventB)`.
+
+## EventStreamBuilder
+
+Both `IEventStore.GetAsync` and `IEventStore.SaveAsync` accept an optional `Action<EventStreamBuilder>` used to customize a single call.  A new `EventStreamBuilder` instance is created for each call, so any options set on it only apply to that call.
+
+### Properties
+
+``` c#
+public List<EnvelopeHeader> Headers { get; set; }
+public bool ImmediateConsistency { get; }
+```
+
+### AddHeader
+
+``` c#
+public EventStreamBuilder AddHeader(string key, string value)
+```
+
+Adds a header that is stored alongside every event appended in this call, on both `GetAsync` and `SaveAsync`:
+
+``` c#
+var stream = await store.GetAsync(id, builder =>
+{
+    builder.AddHeader("key", "value");
+});
+```
+
+### WithImmediateConsistency
+
+``` c#
+public EventStreamBuilder WithImmediateConsistency()
+```
+
+Only relevant on `SaveAsync`.  Requests [immediate consistency](/shuttle-recall/projections/overview#immediate-consistency) processing for this save, regardless of whether `RecallOptions.EventProcessing.ImmediateConsistency.Enabled` is set.  The request applies to every registered projection; `ImmediateConsistency.IncludedProjections`/`ExcludedProjections` are not applied to it:
+
+``` c#
+await store.SaveAsync(eventStream, builder =>
+{
+    builder.WithImmediateConsistency();
+});
+```
 
 # IEventStore
 
@@ -150,7 +252,7 @@ An `IEventStore` implementation should be able to persist and retrieve an `Event
 ### Get
 
 ``` c#
-Task<EventStream> GetAsync(Guid id, Action<EventStreamBuilder>? builder = null);
+Task<EventStream> GetAsync(Guid id, Action<EventStreamBuilder>? builder = null, CancellationToken cancellationToken = default);
 ```
 
 Returns an `EventStream` containing all events available for the `id`; if it is a new stream where there are no event available, an empty stream is returned.
@@ -160,7 +262,7 @@ Passing an empty `Guid` (`00000000-0000-0000-0000-000000000000`) will immediatel
 ### Remove
 
 ``` c#
-Task RemoveAsync(Guid id);
+Task RemoveAsync(Guid id, CancellationToken cancellationToken = default);
 ```
 
 All events that belong to the given `id` are removed.
@@ -168,7 +270,7 @@ All events that belong to the given `id` are removed.
 ### Save
 
 ``` c#
-Task<IEnumerable<EventEnvelope>> SaveAsync(EventStream eventStream, Action<EventStreamBuilder>? builder = null);
+Task<IEnumerable<EventEnvelope>> SaveAsync(EventStream eventStream, Action<EventStreamBuilder>? builder = null, CancellationToken cancellationToken = default);
 ```
 
- Persists the given `EventStream`.
+ Persists the given `EventStream`.  See [EventStreamBuilder](#eventstreambuilder) above for the options available via `builder`.

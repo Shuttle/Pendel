@@ -30,15 +30,44 @@ public bool ShouldReply { get; }
 public bool ShouldSendToSelf { get; }
 ```
 
+### SelfInboxName
+
+``` c#
+public string? SelfInboxName { get; }
+```
+
+The name of the [additional inbox](../options/additional-inboxes.md) of this endpoint that a message sent to self should be sent to, if any.
+
+### InboxName
+
+``` c#
+public string? InboxName { get; }
+```
+
+The name of the [additional inbox](../options/additional-inboxes.md) of this endpoint that the message should be sent to, if any.
+
 ## Methods
 
 ### ToSelf
 
 ``` c#
 public TransportMessageBuilder ToSelf();
+public TransportMessageBuilder ToSelf(string inboxName);
 ```
 
-This sets the `ShouldSendToSelf` flag.  During dispatch the `RecipientInboxWorkTransportUri` will be set to the local inbox work transport uri.
+This sets the `ShouldSendToSelf` flag.  During dispatch the `RecipientInboxWorkTransportUri` will be set to the primary inbox work transport uri.
+
+When an `inboxName` is given it is stored in `SelfInboxName` and the `RecipientInboxWorkTransportUri` will be set to the work transport uri of the [additional inbox](../options/additional-inboxes.md) with that name.  If no additional inbox with that name has been configured a warning is logged and the message is sent to the primary inbox.
+
+### ToInbox
+
+``` c#
+public TransportMessageBuilder ToInbox(string name);
+```
+
+This sets the `InboxName`.  During dispatch the `RecipientInboxWorkTransportUri` will be set to the work transport uri of the [additional inbox](../options/additional-inboxes.md) with the given name.  An `InvalidOperationException` is thrown if no additional inbox with that name has been configured.
+
+`ToSelf`, `ToInbox`, `AsReply` and `WithRecipient` are mutually exclusive.
 
 ### AsReply
 
