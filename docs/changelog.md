@@ -2,6 +2,12 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2026-12 — `ToSelf` with an additional inbox name
+
+`TransportMessageBuilder.ToSelf(string inboxName)` sends a message to the [additional inbox](/shuttle-hopper/options/additional-inboxes#sending-to-an-additional-inbox) of the sending endpoint with the given name.  Unlike `ToInbox`, a name that has not been configured does not throw: a warning is logged and the message is sent to the primary inbox, so an endpoint may target an optional additional inbox that is not configured in every deployment.
+
+Available in `Shuttle.Hopper` from version `23.0.0`.
+
 ## 2026-12 — `Shuttle.Pipelines` archived
 
 `Shuttle.Pipelines` and `Shuttle.Pipelines.OpenTelemetry` are no longer maintained; the last version is `21.0.4`.  No Shuttle package depends on them any longer: [Shuttle.Middleware](/shuttle/shuttle-middleware) replaces them in `Shuttle.Hopper` (from `23.0.0`), `Shuttle.Recall` (from `24.0.0`), and `Shuttle.Mediator` (from `22.0.0`).

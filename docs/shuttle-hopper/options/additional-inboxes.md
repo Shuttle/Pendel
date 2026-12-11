@@ -81,9 +81,16 @@ A message may be sent to an additional inbox of the sending endpoint by name usi
 await bus.SendAsync(new ProcessOrder(), builder => builder.ToInbox("priority"));
 ```
 
+When the additional inbox is optional, a message may be sent to self using the name of an additional inbox with the [`ToSelf(name)`](../components/transport-message-builder.md#toself) method instead:
+
+```c#
+await bus.SendAsync(new ProcessOrder(), builder => builder.ToSelf("priority"));
+```
+
 The following semantics apply:
 
 - `ToInbox` sets the message's `RecipientInboxWorkTransportUri` to the additional inbox's work transport uri.  It may not be combined with `ToSelf`, `AsReply` or `WithRecipient`, and sending to a name that has not been configured throws an `InvalidOperationException`.
+- `ToSelf(name)` sends the message to the additional inbox with the given name.  Unlike `ToInbox`, a name that has not been configured does not throw: a warning (event id `1005`) is logged by `AssembleMessageMiddleware` and the message is sent to the primary inbox, as with `ToSelf()`.  This allows an endpoint to target an optional additional inbox that may not be configured in every deployment.  It may not be combined with `ToInbox`, `AsReply` or `WithRecipient`.
 - `SenderInboxWorkTransportUri` and `ToSelf()` use the primary inbox, which remains the endpoint's identity.  Replies to messages taken from an additional inbox therefore arrive on the primary inbox, and a handler that sends a message using `ToSelf()` sends it to the primary inbox.
 - Subscriptions and published events target the primary inbox only.  Additional inboxes are intended for direct sends using `ToInbox`, `WithRecipient` or [message routes](./message-routes.md).
 
