@@ -7,3 +7,4 @@ The [change log](/changelog) links to the relevant archived page wherever a pack
 | Package | Last version | Retired | Replaced by |
 | --- | --- | --- | --- |
 | [Shuttle.Pipelines](/archive/shuttle-pipelines) (and `Shuttle.Pipelines.OpenTelemetry`) | `21.0.4` | 2026-12 | [Shuttle.Middleware](/shuttle/shuttle-middleware) |
+| [Shuttle.Core.Pipelines.Logging](https://github.com/Shuttle-Archive/Shuttle.Core.Pipelines.Logging) (no documentation page) | `21.0.1-beta` | 2026-12 | [Shuttle.Middleware](/shuttle/shuttle-middleware) |

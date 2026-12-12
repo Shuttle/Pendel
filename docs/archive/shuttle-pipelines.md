@@ -1,7 +1,7 @@
 # Shuttle.Pipelines
 
 ::: warning ARCHIVED
-`Shuttle.Pipelines` (and `Shuttle.Pipelines.OpenTelemetry`) is no longer maintained; the last version is `21.0.4`.  It has been replaced by [Shuttle.Middleware](/shuttle/shuttle-middleware), and neither `Shuttle.Hopper` (from `23.0.0`) nor `Shuttle.Recall` (from `24.0.0`) depends on it.  This page is kept for existing code only.  See the [change log](/changelog#_2026-12-—-shuttle-pipelines-archived).
+`Shuttle.Pipelines` (and `Shuttle.Pipelines.OpenTelemetry`) is no longer maintained; the last version is `21.0.4`.  It has been replaced by [Shuttle.Middleware](/shuttle/shuttle-middleware), and neither `Shuttle.Hopper` (from `23.0.0`) nor `Shuttle.Recall` (from `24.0.0`) depends on it.  The [source repository](https://github.com/Shuttle-Archive/Shuttle.Pipelines) is archived in the `Shuttle-Archive` GitHub organization.  This page is kept for existing code only.  See the [change log](/changelog#_2026-12-—-shuttle-pipelines-archived).
 :::
 
 Observable event-based pipelines based broadly on pipes and filters.

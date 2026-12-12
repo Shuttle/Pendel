@@ -18,6 +18,10 @@ Available in `Shuttle.Hopper` from version `23.0.0`.
 
 `Shuttle.Pipelines` and `Shuttle.Pipelines.OpenTelemetry` are no longer maintained; the last version is `21.0.4`.  No Shuttle package depends on them any longer: [Shuttle.Middleware](/shuttle/shuttle-middleware) replaces them in `Shuttle.Hopper` (from `23.0.0`), `Shuttle.Recall` (from `24.0.0`), and `Shuttle.Mediator` (from `22.0.0`).
 
+`Shuttle.Core.Pipelines.Logging` (last version `21.0.1-beta`), which logged pipeline events, is no longer maintained either.
+
+The [Shuttle.Pipelines](https://github.com/Shuttle-Archive/Shuttle.Pipelines) and [Shuttle.Core.Pipelines.Logging](https://github.com/Shuttle-Archive/Shuttle.Core.Pipelines.Logging) repositories are archived (read-only) and have moved to the `Shuttle-Archive` GitHub organization.
+
 The documentation has been moved to the [archive](/archive/shuttle-pipelines) for existing code that still depends on the packages.
 
 ## 2026-12 — New package: `Shuttle.Middleware`
