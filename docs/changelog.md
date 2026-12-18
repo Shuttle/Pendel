@@ -2,6 +2,20 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2026-12 — Shuttle.Access authorization server
+
+The Shuttle.Access web API can act as an OAuth2 / OpenID Connect [authorization server](/shuttle-access/authorization-server) (OpenIddict).  It covers OAuth2 clients, the client credentials grant, interactive sign-in with the authorization code flow and PKCE, sign-out everywhere, and `Local` access token validation in `Shuttle.Access.AspNetCore`.  For production it loads certificates from Azure Key Vault, rotates them with `ActivateAt`, and keeps a shared, protected Data Protection key ring.
+
+**BREAKING**: generated passwords are no longer persisted, published or returned, and new tables are required.
+
+| Change | Upgrading |
+| --- | --- |
+| `GeneratedPassword` (`RegisterIdentity`, `IdentityRegistered`, the `Identity` contract) is obsolete and ignored | Deliver a generated password to the user by other means (e.g. a password reset); passwords are hashed with `IHashingService`, and existing hashes are re-hashed on the next sign-in |
+| New tables (`access.Client`, `access.ClientApplication`, `access.ClientAuthorization`, `access.ClientScope`, `access.ClientToken`, `access.DataProtectionKey`) | Apply the `Shuttle.Access.SqlServer` migrations |
+| `Shuttle:Access:Api:ForwardedHeaders` | Behind a TLS-terminating proxy, list the proxy (`KnownProxies` / `KnownNetworks`) |
+
+Available in the `Shuttle.Access.*` packages from version `13.0.0`.
+
 ## 2026-12 — `IHandlerContext.MiddlewareContext`
 
 `IHandlerContext.Context` has been renamed to `IHandlerContext.MiddlewareContext`, so that a message handler reads `context.MiddlewareContext.State` (or `context.MiddlewareContext.Features`) rather than `context.Context.State`.  `IHandlerContext.Context` remains as an obsolete member that returns `MiddlewareContext`, and will be removed in the next major version.

@@ -73,6 +73,15 @@ Bound by `ApiOptions`.
 | `AllowPasswordAuthentication` | `true` | Whether `POST /v1/sessions` accepts an identity name/password body |
 | `OAuthRegisterUnknownIdentities` | `true` | Whether a successful OAuth sign-in registers a new identity when none exists |
 | `ExtensionFolder` | `./.extension` | Folder Shuttle.Access.WebApi looks in for OAuth provider SVG icons (`{ExtensionFolder}/OAuth/{provider}.svg`) |
+| `AllowedCorsOrigins` | `[]` | Origins allowed to call the web API from a browser; `*` has to be opted into, and an empty list allows any origin in the `Development` environment only |
+| `SignInRateLimitPermitLimit` | `20` | Requests permitted per client IP address per window on the credential endpoints |
+| `SignInRateLimitWindow` | `00:01:00` | Fixed window for `SignInRateLimitPermitLimit` |
+| `ForwardedHeaders:KnownProxies` | `[]` | IP addresses of reverse proxies whose forwarded headers are trusted |
+| `ForwardedHeaders:KnownNetworks` | `[]` | Networks (CIDR) of trusted reverse proxies |
+
+## `Shuttle:Access:AuthorizationServer` — `Shuttle.Access.WebApi`
+
+The OAuth2 / OpenID Connect authorization server — see [Authorization server](/shuttle-access/authorization-server#configuration).
 
 ## `Shuttle:Access:Authorization`
 
@@ -89,7 +98,8 @@ The properties each binds are disjoint, so a single section safely serves both:
 | --- | --- | --- | --- |
 | `BaseAddress` | every app except `Shuttle.Access.WebApi` | *(empty)* | Address of the `Shuttle.Access.WebApi` deployment that resolves the caller's session |
 | `Realm` | every app | `API` | Realm reported on a `401` challenge |
-| `InsecureModeEnabled` | `Shuttle.Access.WebApi` only | `false` | Bypasses signature validation — never enable in production |
+| `TokenValidation` | every app except `Shuttle.Access.WebApi` | `Delegated` | `Local` validates the authorization server's access tokens in-process — see [Resource servers](/shuttle-access/authorization-server#resource-servers) |
+| `InsecureModeEnabled` | `Shuttle.Access.WebApi` only | `false` | Logs the header and payload (never the signature) of received JWTs for diagnostics; it does not bypass validation — never enable in production |
 | `Issuers` | `Shuttle.Access.WebApi` only | `[]` | Accepted JWT issuers — see [JSON Web Tokens](/shuttle-access/json-web-tokens) |
 
 ## `Shuttle:Access:Server` — `Shuttle.Access.Server`

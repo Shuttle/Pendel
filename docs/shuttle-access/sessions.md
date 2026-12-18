@@ -35,6 +35,13 @@ with its own via `UseSessionResolver<AccessSessionResolver>()`, which is the onl
 this.
 :::
 
+::: info
+Applications may validate the access tokens of the Shuttle.Access [authorization server](/shuttle-access/authorization-server#resource-servers)
+in-process (`TokenValidation = Local`).  Those tokens are issued by Shuttle.Access itself, so there is still no issuer
+configuration in the application: it only checks Shuttle.Access's signature, and still takes the session (with its
+permissions) from Shuttle.Access, once per session.
+:::
+
 ## Securing your endpoints
 
 `Shuttle.Access.AspNetCore` is sufficient on its own — securing endpoints does not need the REST client:

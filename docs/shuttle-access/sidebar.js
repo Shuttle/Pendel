@@ -45,6 +45,14 @@ const access = [
                 link: '/shuttle-access/sessions'
             },
             {
+                text: 'Authorization Server',
+                link: '/shuttle-access/authorization-server'
+            },
+            {
+                text: 'Azure Key Vault',
+                link: '/shuttle-access/azure-key-vault'
+            },
+            {
                 text: 'JSON Web Tokens (JWT)',
                 link: '/shuttle-access/json-web-tokens'
             },
