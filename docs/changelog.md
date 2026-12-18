@@ -2,6 +2,23 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2026-12 — Shuttle.Access multi-factor authentication
+
+Password sign-ins can require a code from an authenticator app (TOTP), or a single-use recovery code.  It covers the
+interactive sign-in, `POST /v1/sessions` (`OneTimeCode`) and self-service in the Portal.  `Mfa:Required` makes it
+mandatory.  See [multi-factor authentication](/shuttle-access/multi-factor-authentication).
+
+**BREAKING**: a new column is required, and `IAuthenticationService` and `AuthenticationResult` have changed.
+
+| Change | Upgrading |
+| --- | --- |
+| `access.Identity.AuthenticatorRegisteredAt` | Apply the `Shuttle.Access.SqlServer` migrations |
+| `IAuthenticationService.AuthenticateAsync` takes a `oneTimeCode`, and `VerifySecondFactorAsync` has been added | Calls with only a password still compile (extension method); implementations add both members |
+| `AuthenticationResult(bool, string?)` is now `AuthenticationResult(AuthenticationStatus, string?)` | Use `Status`, `Authenticated` or the static results |
+| `POST /v1/sessions` can return `SecondFactorRequired` / `SecondFactorEnrolmentRequired` | Ask for the code and send it in `OneTimeCode` with the password |
+
+Available in the `Shuttle.Access.*` packages from version `13.0.0`.
+
 ## 2026-12 — Shuttle.Access authorization server
 
 The Shuttle.Access web API can act as an OAuth2 / OpenID Connect [authorization server](/shuttle-access/authorization-server) (OpenIddict).  It covers OAuth2 clients, the client credentials grant, interactive sign-in with the authorization code flow and PKCE, sign-out everywhere, and `Local` access token validation in `Shuttle.Access.AspNetCore`.  For production it loads certificates from Azure Key Vault, rotates them with `ActivateAt`, and keeps a shared, protected Data Protection key ring.

@@ -64,7 +64,8 @@ With the REST client, `UseClientCredentialsAuthenticationProvider` obtains and r
 Users sign in on the issuer's origin (`/signin`), with a password or with a configured upstream OAuth provider
 (`/signin/external/{provider}`, which returns to `{Issuer}signin/callback`).  The sign-in is remembered in a
 `__Host-` cookie that expires with the session.  The pages are rate limited, served with a strict content security policy,
-and always report the same error for a failed sign-in.
+and always report the same error for a failed sign-in.  For an identity with an authenticator, the password is followed
+by a code (`/signin/mfa`) — see [multi-factor authentication](/shuttle-access/multi-factor-authentication).
 
 Each identity has a single session, and every token carries its id (`sid`).  Deleting the session — from the sessions
 view, through `DELETE /v1/sessions/self`, or by signing out through `/connect/endsession` — revokes the identity's

@@ -63,6 +63,10 @@ Bound by `AccessOptions`, used by both `Shuttle.Access.WebApi` and `Shuttle.Acce
 | `SystemAdministratorPassword` | `shuttle-admin` | Password seeded on first run — **change this** |
 | `SessionDuration` | `08:00:00` | How long a session is valid for once registered |
 | `SessionRenewalTolerance` | `00:15:00` | Window before expiry within which a session is renewed rather than re-issued |
+| `Mfa:Required` | `false` | Requires a second factor for every password sign-in — see [multi-factor authentication](/shuttle-access/multi-factor-authentication) |
+| `Mfa:Issuer` | `Shuttle Access` | The issuer shown in the authenticator app |
+| `Mfa:RecoveryCodeCount` | `10` | Recovery codes issued with an authenticator |
+| `Mfa:TimeStepTolerance` | `1` | 30-second time steps on either side of the current one whose codes are accepted |
 
 ## `Shuttle:Access:Api` — `Shuttle.Access.WebApi`
 

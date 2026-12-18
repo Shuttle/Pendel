@@ -49,6 +49,10 @@ const access = [
                 link: '/shuttle-access/authorization-server'
             },
             {
+                text: 'Multi-factor Authentication',
+                link: '/shuttle-access/multi-factor-authentication'
+            },
+            {
                 text: 'Azure Key Vault',
                 link: '/shuttle-access/azure-key-vault'
             },
