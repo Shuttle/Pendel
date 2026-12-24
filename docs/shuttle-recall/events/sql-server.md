@@ -78,7 +78,7 @@ Shuttle.Recall.SqlServer.Storage.Database --connection-string "connection-string
 | `--schema` | `-s` | The schema that contains the `PrimitiveEvent` table. Defaults to `dbo`. |
 | `--upgrade` | `-u` | Upgrade an existing (older-version) database instead of configuring a new one. |
 | `--from-sequence-number` | `-fsn` | Only relevant with `--upgrade`. Sequence number to start reading from. Defaults to `1`. |
-| `--upgrade-id-keys` | `-uik` | Hash the plain text keys in an existing `IdKey` table, using the secret in the `SHUTTLE_RECALL_ID_KEY_SECRET` environment variable. This cannot be reversed. Cannot be combined with `--upgrade`. |
+| `--upgrade-id-keys` | `-uik` | Hash the plain text keys in an existing `IdKey` table, using the secret in the `SHUTTLE_RECALL_ID_KEY_SECRET` environment variable. This cannot be reversed, and no backup of the table is made. Cannot be combined with `--upgrade`. |
 
 ## IIdKeyRepository
 
@@ -108,6 +108,67 @@ services
 - A hash is still related to a person, so remove the keys of a stream when its personal data is [erased](/shuttle-recall/events/encryption#erasing-data).
 
 An application that does not use the `IIdKeyRepository` does not need a secret; without one, using the repository throws an `InvalidOperationException`.
+
+### Keeping the plain text keys
+
+The `IdKey` table does not contain the actual keys, so it cannot be used to see which key belongs to an `id`. Where that is required, e.g. for development or debugging, wrap the `IdKeyRepository` to save the keys to a table of your own:
+
+```sql
+CREATE TABLE [dbo].[IdKeyPlainText]
+(
+    [UniqueKey] [nvarchar](450) NOT NULL,
+    [Id] [uniqueidentifier] NOT NULL
+);
+```
+
+```c#
+public class PlainTextIdKeyRepository(IdKeyRepository idKeyRepository, SqlServerStorageDbContext dbContext) : IIdKeyRepository
+{
+    public async Task AddAsync(Guid id, string key, CancellationToken cancellationToken = default)
+    {
+        await idKeyRepository.AddAsync(id, key, cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"INSERT INTO [dbo].[IdKeyPlainText] ([UniqueKey], [Id]) VALUES ({key}, {id})", cancellationToken);
+    }
+
+    public async Task RekeyAsync(string key, string rekey, CancellationToken cancellationToken = default)
+    {
+        await idKeyRepository.RekeyAsync(key, rekey, cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"UPDATE [dbo].[IdKeyPlainText] SET [UniqueKey] = {rekey} WHERE [UniqueKey] = {key}", cancellationToken);
+    }
+
+    public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+    {
+        await idKeyRepository.RemoveAsync(key, cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"DELETE FROM [dbo].[IdKeyPlainText] WHERE [UniqueKey] = {key}", cancellationToken);
+    }
+
+    public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await idKeyRepository.RemoveAsync(id, cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"DELETE FROM [dbo].[IdKeyPlainText] WHERE [Id] = {id}", cancellationToken);
+    }
+
+    public ValueTask<bool> ContainsAsync(string key, CancellationToken cancellationToken = default) => idKeyRepository.ContainsAsync(key, cancellationToken);
+    public ValueTask<bool> ContainsAsync(Guid id, CancellationToken cancellationToken = default) => idKeyRepository.ContainsAsync(id, cancellationToken);
+    public ValueTask<Guid?> FindAsync(string key, CancellationToken cancellationToken = default) => idKeyRepository.FindAsync(key, cancellationToken);
+}
+```
+
+Register it after `UseSqlServerEventStorage`, and only where the plain text keys are required:
+
+```c#
+if (environment.IsDevelopment())
+{
+    services
+        .AddScoped<IdKeyRepository>()
+        .AddScoped<IIdKeyRepository, PlainTextIdKeyRepository>();
+}
+```
+
+- The values may be logged instead, by replacing each `ExecuteSqlAsync` call with a call to an `ILogger`.
+- The keys are passed directly to the `IIdKeyRepository`, so they are not available to an `IMiddleware` implementation.
+- Both tables use the same `SqlServerStorageDbContext`, so they are updated together only when a transaction is used.
+- The plain text keys may contain personal data, which the hashes are intended to protect. Avoid this in production; where the table does exist, it has to be included when personal data is erased.
 
 ### ContainsAsync
 
