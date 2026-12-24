@@ -12,6 +12,7 @@ import { fileURLToPath, URL } from "node:url";
 // Snapshots of previous versions, built by build-snapshots.sh into the build output (not served by `docs:dev`).
 // `target` forces a full page load, since a snapshot is a separate site and client-side routing would give a 404.
 const snapshots = [
+  { text: "2026.12", link: "/2026.12/", target: "_self" },
   { text: "2026.1", link: "/2026.1/", target: "_self" },
   { text: "v-previous", link: "/pre-v21/", target: "_self" },
 ];
@@ -131,7 +132,7 @@ export default defineConfig({
         ],
       },
       {
-        text: "2026.12",
+        text: "2027.1",
         items: [
           {
             text: "Upgrade guide",

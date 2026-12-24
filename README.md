@@ -60,6 +60,7 @@ A snapshot is a frozen build of the documentation as it was at a given commit, s
 
 | Tag | Commit | Served from |
 | --- | --- | --- |
+| `snapshot/2026.12` | `3443420` | `/2026.12/` |
 | `snapshot/2026.1` | `ec415fb` | `/2026.1/` |
 | `snapshot/pre-v21` | `9fad470` | `/pre-v21/` (shown as "v-previous") |
 
@@ -67,7 +68,7 @@ A snapshot is a frozen build of the documentation as it was at a given commit, s
 
 1. checks the tagged commit out into a temporary worktree (`.snapshots/<name>`, which is ignored);
 2. runs `npm ci` and `vitepress build docs --base /<name>/ --outDir docs/.vitepress/dist/<name>`, so the tagged commit is built with its own dependencies and configuration, without any changes;
-3. adds a "Documentation for version &lt;name&gt; — view the latest version" notice to every page;
+3. adds a "Documentation for version &lt;name&gt; — view the latest version" notice to every page, and makes links to other snapshots absolute, since they would otherwise be relative to this snapshot;
 4. rewrites links to the former snapshot repositories (`https://shuttle.github.io/pendel-<name>/`) to `https://pendel.co.za/<name>/`;
 5. removes the worktree.
 

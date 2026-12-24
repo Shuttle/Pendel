@@ -2,6 +2,56 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Documentation version `2027.1`
+
+The previous version of the documentation is available as <a href="/2026.12/" target="_self">2026.12</a>, which is also listed under "Previous versions" in the version menu.  It covers `Shuttle.Recall` prior to version `25.0.0`, and Shuttle.Access prior to version `13.0.0`.
+
+## 2027-01 — New packages: Shuttle.Recall event encryption
+
+[Shuttle.Recall.Encryption](/shuttle-recall/events/encryption) encrypts the event properties that are marked with the `EncryptedAttribute`, such as personal data, using a key per event stream.  Destroying the key erases those values permanently, while the rest of the event remains readable.  [Shuttle.Recall.SqlServer.Encryption](/shuttle-recall/events/sql-server-encryption) stores the keys in Sql Server.
+
+Available from version `25.0.0`.
+
+## 2027-01 — Rewriting saved events in `Shuttle.Recall`
+
+`IPrimitiveEventRepository.RewriteAsync` replaces the envelopes of events that have already been saved, e.g. to encrypt or remove personal data.  See [RewriteAsync](/shuttle-recall/events/overview#rewriteasync).
+
+**BREAKING**: custom storage implementations and middleware tests may require changes.
+
+| Change | Upgrading |
+| --- | --- |
+| `IPrimitiveEventRepository` declares `RewriteAsync` | Implement the method in custom implementations; the `RecallFixture` in `Shuttle.Recall.Testing` exercises it |
+| `AssembleEventEnvelopeState` exposes the `Id` of the event stream, which is the first constructor argument | Pass the id when creating the state |
+| Each event envelope has its own copy of the headers in the `EventStreamBuilder` | Middleware that adds a header to one envelope to have it appear on all of them has to add it to each envelope |
+
+Available in the `Shuttle.Recall` packages from version `25.0.0`.
+
+## 2027-01 — `IIdKeyRepository` keys stored as hashes
+
+The Sql Server `IIdKeyRepository` stores only a hash (HMAC-SHA256) of each key, since a key may contain personal data such as an e-mail address.  See [Hashing](/shuttle-recall/events/sql-server#hashing).
+
+**BREAKING**: a secret is required, and existing keys have to be hashed before an application will start.
+
+| Change | Upgrading |
+| --- | --- |
+| `SqlServerStorageOptions.IdKeySecret` is required when the `IIdKeyRepository` is used | Configure the same secret, of at least 32 characters, for every application that uses the database |
+| The `IdKey` table contains a `Hash` in place of the `UniqueKey` | Hash the existing keys as described below; update any scripts that read or change `UniqueKey` |
+| Shuttle.Access requires `Shuttle:Recall:SqlServer:Storage:IdKeySecret` | [Configure](/shuttle-access/configuration#shuttle-recall-sqlserver-storage) the same secret for the web API and the server, and hash the existing keys using `--schema "access"` |
+
+To hash the existing keys:
+
+1. Back up the database, and stop every application that uses it.
+2. Set the `SHUTTLE_RECALL_ID_KEY_SECRET` environment variable to the secret that the applications will use.
+3. Run the version `25.0.0` `Shuttle.Recall.SqlServer.Storage.Database` console application:
+
+```bash
+Shuttle.Recall.SqlServer.Storage.Database --connection-string "connection-string" --schema "dbo" --upgrade-id-keys
+```
+
+This **cannot be reversed**.  Nothing is changed when the upgrade fails, e.g. when keys that differ only by case are used more than once; the ids of those entries are listed so that they can be corrected.  Permissions granted on the `IdKey` table itself have to be granted again, and existing backups still contain the plain text keys.
+
+Available in `Shuttle.Recall.SqlServer.Storage` from version `25.0.0`, and in the `Shuttle.Access.*` packages from version `13.0.0`.
+
 ## 2026-12 — Shuttle.Access multi-factor authentication
 
 Password sign-ins can require a code from an authenticator app (TOTP), or a single-use recovery code.  It covers the

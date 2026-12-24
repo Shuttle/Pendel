@@ -147,6 +147,9 @@ Create a `webapi-appsettings.json` file with the following contents:
 
 <<< @/shuttle-access/snippets/webapi-appsettings.json{json}
 
+Replace the `IdKeySecret` in both files with a secret of your own.  The values have to be the same — see
+[Configuration](/shuttle-access/configuration#shuttle-recall-sqlserver-storage).
+
 You can now create the web API instance by changing the `<settings-folder>` to the relevant directory:
 
 ::: code-group

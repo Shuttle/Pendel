@@ -37,6 +37,9 @@ if [ $# -eq 0 ]; then
   exit 0
 fi
 
+# all the snapshot names, since the version menu of a snapshot may link to other snapshots
+snapshots=$({ git tag --list 'snapshot/*' | sed 's#^snapshot/##'; for pair in "$@"; do echo "${pair%%=*}"; done; } | sort -u)
+
 # `target` stops the snapshot's own client-side router from handling the link (it would stay within the snapshot)
 banner='<div style="position:fixed;bottom:12px;right:12px;z-index:100;padding:8px 14px;border-radius:8px;background:#b45309;color:#fff;font:500 14px/1.4 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)">Documentation for version __NAME__ &mdash; <a href="/" target="_self" style="color:#fff;text-decoration:underline">view the latest version</a></div>'
 
@@ -72,6 +75,14 @@ for pair in "$@"; do
   # older versions linked to their predecessors in separate repositories (https://shuttle.github.io/pendel-<name>/);
   # point those links at the snapshots instead, so that the repositories can be retired
   find "$out" \( -name '*.html' -o -name '*.js' \) -exec sed -i "s|https://shuttle.github.io/pendel-\([A-Za-z0-9.-]*\)/|$site/\1/|g" {} +
+
+  # vitepress adds the base to links to other snapshots (`/<name>/2026.1/`), so make them absolute; this includes the site
+  # data, which is used once the page has loaded
+  for other in $snapshots; do
+    if [ "$other" != "$name" ]; then
+      find "$out" \( -name '*.html' -o -name '*.js' \) -exec sed -i "s|\"\(/$name\)*/$other/|\"$site/$other/|g" {} +
+    fi
+  done
 
   git worktree remove --force "$dir"
 done

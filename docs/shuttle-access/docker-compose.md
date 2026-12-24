@@ -61,6 +61,9 @@ And we also need a `webapi-appsettings.json` file:
 
 <<< @/shuttle-access/snippets/webapi-appsettings.json{json}
 
+Replace the `IdKeySecret` in both files with a secret of your own.  The values have to be the same — see
+[Configuration](/shuttle-access/configuration#shuttle-recall-sqlserver-storage).
+
 You will now be able to run `docker-compose up` in the folder containing the above file:
 
 ```

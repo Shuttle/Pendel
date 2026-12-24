@@ -33,6 +33,10 @@ const events = [
                 text: 'Overview',
                 link: '/shuttle-recall/events/overview'
             },
+            {
+                text: 'Encryption',
+                link: '/shuttle-recall/events/encryption'
+            },
         ]
     },
     {
@@ -41,6 +45,10 @@ const events = [
             {
                 text: 'SQL Server',
                 link: '/shuttle-recall/events/sql-server'
+            },
+            {
+                text: 'SQL Server Encryption',
+                link: '/shuttle-recall/events/sql-server-encryption'
             },
         ]
     },

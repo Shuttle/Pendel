@@ -274,3 +274,49 @@ Task<IEnumerable<EventEnvelope>> SaveAsync(EventStream eventStream, Action<Event
 ```
 
  Persists the given `EventStream`.  See [EventStreamBuilder](#eventstreambuilder) above for the options available via `builder`.
+
+# IPrimitiveEventRepository
+
+The low-level repository that a storage implementation provides, and that the `IEventStore` uses to read and save the serialized events.  It is not required for normal use.
+
+### RewriteAsync
+
+``` c#
+Task RewriteAsync(IEnumerable<PrimitiveEvent> primitiveEvents, CancellationToken cancellationToken = default);
+```
+
+Replaces the `EventEnvelope` of events that have already been saved.  This changes history, so it is deliberately not available on the `IEventStore`.  It is intended for exceptional cases, such as [encrypting](/shuttle-recall/events/encryption#existing-events) or removing personal data.
+
+Each event is matched on its `Id`, `Version`, and `EventId`, and an `InvalidOperationException` is thrown when there is no match.  Nothing other than the `EventEnvelope` is changed.  Use a transaction when all the events have to be rewritten, or none.
+
+This example uses the middleware that the event store uses to read and assemble the envelopes, so that any encryption is applied as well:
+
+``` c#
+var rewritten = new List<PrimitiveEvent>();
+
+foreach (var primitiveEvent in await primitiveEventRepository.GetAsync(streamId))
+{
+    var getState = new GetEventEnvelopeState(primitiveEvent);
+
+    await getEventEnvelopeMiddleware.InvokeAsync(getState); // IGetEventEnvelopeMiddleware
+
+    var original = getState.EventEnvelope!;
+    var assembleState = new AssembleEventEnvelopeState(primitiveEvent.Id, getState.DomainEvent!, new() { Headers = original.Headers });
+
+    await assembleEventEnvelopeMiddleware.InvokeAsync(assembleState); // IAssembleEventEnvelopeMiddleware
+
+    var eventEnvelope = assembleState.EventEnvelope!;
+
+    // a new envelope receives new values, so the original values have to be restored
+    eventEnvelope.EventId = original.EventId;
+    eventEnvelope.RecordedAt = original.RecordedAt;
+
+    var bytes = await (await serializer.SerializeAsync(eventEnvelope)).ToBytesAsync();
+
+    rewritten.Add(new(primitiveEvent.Id, primitiveEvent.EventId, primitiveEvent.Version, primitiveEvent.EventType, bytes, primitiveEvent.RecordedAt));
+}
+
+await primitiveEventRepository.RewriteAsync(rewritten);
+```
+
+Projections that have already processed an event are not affected by the rewrite, and an event processor may still have the previous version of an event cached for a short while.  Save another event that projections can use to update their data.

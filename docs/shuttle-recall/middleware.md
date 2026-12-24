@@ -33,7 +33,7 @@ Every invocation receives a new state instance, so nothing carries over between 
 | `GetEventStreamState` | `Id`, `EventStreamBuilder`, `Events`, `Version`, `EventStream` |
 | `SaveEventStreamState` | `EventStream`, `EventStreamBuilder`, `ImmediateConsistency`, `EventEnvelopes`, `PrimitiveEvents` |
 | `RemoveEventStreamState` | `Id` |
-| `AssembleEventEnvelopeState` | `DomainEvent`, `EventStreamBuilder`, `EventBytes`, `EventEnvelope` |
+| `AssembleEventEnvelopeState` | `Id` (of the event stream), `DomainEvent`, `EventStreamBuilder`, `EventBytes`, `EventEnvelope` |
 | `GetEventEnvelopeState` | `PrimitiveEvent`, `EventEnvelope`, `DomainEvent` |
 | `EventProcessorStartupState` | `ProjectionProcessorThreadPool` |
 | `EventProcessingState` | `ProcessorThreadManagedThreadId`, `ProjectionEvent`, `EventEnvelope`, `DomainEvent`, `DeferredUntil`, `HasBeenDeferred`, `WorkPerformed` |

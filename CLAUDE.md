@@ -41,8 +41,9 @@ Older upgrade guides (`upgrade-v20.md`, `upgrade-v21.md`) describe old versions 
 ## Snapshots of previous versions
 
 A snapshot is a frozen build of the whole site at a commit, served from `/<name>/`.  Snapshots are defined only by
-`snapshot/<name>` git tags (currently `snapshot/2026.1` → `ec415fb` and `snapshot/pre-v21` → `9fad470`); never create
-a separate repository for a previous version, and never copy old documentation into this repository.
+`snapshot/<name>` git tags (currently `snapshot/2026.12` → `3443420`, `snapshot/2026.1` → `ec415fb` and
+`snapshot/pre-v21` → `9fad470`); never create a separate repository for a previous version, and never copy old
+documentation into this repository.
 
 - `build-snapshots.sh` builds each tag in a temporary worktree (`.snapshots/`, ignored) with its own dependencies, using
   `--base /<name>/`, adds a "Documentation for version <name>" notice to every page, and rewrites links to the former

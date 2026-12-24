@@ -124,6 +124,24 @@ Bound by `AccessSqlServerOptions`.
 | `ConnectionString` | *(empty)* | Overrides `ConnectionStrings:Access` when set |
 | `CommandTimeout` | `00:00:30` | SQL command timeout |
 
+## `Shuttle:Recall:SqlServer:Storage`
+
+Bound by `SqlServerStorageOptions`, used by both `Shuttle.Access.WebApi` and `Shuttle.Access.Server`.
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `IdKeySecret` | *(empty)* | **Required.** Secret of at least 32 characters used to hash the unique keys |
+
+The unique keys of identities, roles, permissions, tenants, and clients (e.g. an identity name, which may be an e-mail
+address) are only stored as hashes — see [Hashing](/shuttle-recall/events/sql-server#hashing):
+
+- The web API and the server have to use the same value. Each fails on startup when there is no secret, or when it
+  differs from the one first used with the database.
+- Keep the secret out of `appsettings.json` and the database: use the
+  `Shuttle__Recall__SqlServer__Storage__IdKeySecret` environment variable (e.g. from a key vault), or user secrets for
+  development.
+- Keep a safe copy. The secret cannot be changed once it is in use, since the keys cannot be recovered from the hashes.
+
 ## `Shuttle:Access:Client` — `Shuttle.Access.RestClient`
 
 Bound by `AccessClientOptions`. Used by any application that calls `Shuttle.Access.WebApi` as itself — see
@@ -172,6 +190,9 @@ and connection strings:
   }
 }
 ```
+
+The required [`IdKeySecret`](#shuttle-recall-sqlserver-storage) is not included, since it is provided by an environment
+variable or user secrets.
 
 See the [Docker](/shuttle-access/docker) and [Docker Compose](/shuttle-access/docker-compose) guides for full,
 runnable `server-appsettings.json`/`webapi-appsettings.json` examples.

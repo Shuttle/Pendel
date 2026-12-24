@@ -55,6 +55,13 @@
           "00:00:30"
         ]
       }
+    },
+    "Recall": {
+      "SqlServer": {
+        "Storage": {
+          "IdKeySecret": "your-secret-of-at-least-32-characters"
+        }
+      }
     }
   }
 }

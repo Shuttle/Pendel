@@ -29,6 +29,7 @@ For some background you could  have a look at the following:
 ## Related Packages
 
 - **`Shuttle.Recall.SqlServer.Storage`** / **`Shuttle.Recall.SqlServer.EventProcessing`** — SQL Server implementations of event storage and projection processing; see [Events: SQL Server](/shuttle-recall/events/sql-server) and [Projections: SQL Server](/shuttle-recall/projections/sql-server).
+- **`Shuttle.Recall.Encryption`** / **`Shuttle.Recall.SqlServer.Encryption`** — encrypts selected event properties, such as personal data, using a key per event stream that can be destroyed to erase the data; see [Encryption](/shuttle-recall/events/encryption) and [SQL Server Encryption](/shuttle-recall/events/sql-server-encryption).
 - **`Shuttle.Recall.Testing`** — base `RecallFixture` scenarios for verifying a custom storage/event-processing implementation.
 - **`Shuttle.Recall.OpenTelemetry`** — OpenTelemetry metrics and tracing for Recall-domain events.
 - **`Shuttle.Recall.Samples`** — sample applications demonstrating event sourcing and projections end-to-end.
