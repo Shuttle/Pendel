@@ -78,7 +78,8 @@ Shuttle.Recall.SqlServer.Storage.Database --connection-string "connection-string
 | `--schema` | `-s` | The schema that contains the `PrimitiveEvent` table. Defaults to `dbo`. |
 | `--upgrade` | `-u` | Upgrade an existing (older-version) database instead of configuring a new one. |
 | `--from-sequence-number` | `-fsn` | Only relevant with `--upgrade`. Sequence number to start reading from. Defaults to `1`. |
-| `--upgrade-id-keys` | `-uik` | Hash the plain text keys in an existing `IdKey` table, using the secret in the `SHUTTLE_RECALL_ID_KEY_SECRET` environment variable. This cannot be reversed, and no backup of the table is made. Cannot be combined with `--upgrade`. |
+| `--upgrade-id-keys` | `-uik` | Hash the plain text keys in an existing `IdKey` table, using the secret in the `SHUTTLE_RECALL_ID_KEY_SECRET` environment variable. This cannot be reversed. Cannot be combined with `--upgrade`. |
+| `--backup` | `-b` | Only relevant with `--upgrade-id-keys`. Copy the plain text keys to an `IdKeyPlainText` table, which may not exist yet, before they are replaced. |
 
 ## IIdKeyRepository
 

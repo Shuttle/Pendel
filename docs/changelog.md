@@ -48,13 +48,13 @@ To hash the existing keys:
 Shuttle.Recall.SqlServer.Storage.Database --connection-string "connection-string" --schema "dbo" --upgrade-id-keys
 ```
 
-The `IdKey` table no longer contains the actual keys once they have been hashed, and they cannot be recovered from the hashes.  The console application does not make a backup of the table, since the copy would keep the plain text keys in the database.  If the keys are still required, copy the table before running the upgrade:
+The `IdKey` table no longer contains the actual keys once they have been hashed, and they cannot be recovered from the hashes.  If the keys are still required, add the `--backup` argument to copy them to the `[dbo].[IdKeyPlainText]` table before they are replaced:
 
-```sql
-SELECT [UniqueKey], [Id] INTO [dbo].[IdKeyPlainText] FROM [dbo].[IdKey];
+```bash
+Shuttle.Recall.SqlServer.Storage.Database --connection-string "connection-string" --schema "dbo" --upgrade-id-keys --backup
 ```
 
-Remove the copy when it is no longer required, as it may contain personal data.  To continue saving the plain text keys, e.g. for development, see [Keeping the plain text keys](/shuttle-recall/events/sql-server#keeping-the-plain-text-keys).
+The upgrade fails when the table already exists.  No backup is made by default, since it keeps the plain text keys, which may contain personal data, in the database; remove the table when it is no longer required.  To continue saving the plain text keys, e.g. for development, see [Keeping the plain text keys](/shuttle-recall/events/sql-server#keeping-the-plain-text-keys).
 
 The upgrade **cannot be reversed**.  Nothing is changed when the upgrade fails, e.g. when keys that differ only by case are used more than once; the ids of those entries are listed so that they can be corrected.  Permissions granted on the `IdKey` table itself have to be granted again, and existing backups still contain the plain text keys.
 
