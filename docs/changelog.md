@@ -52,7 +52,7 @@ This **cannot be reversed**.  Nothing is changed when the upgrade fails, e.g. wh
 
 Available in `Shuttle.Recall.SqlServer.Storage` from version `25.0.0`, and in the `Shuttle.Access.*` packages from version `13.0.0`.
 
-## 2026-12 — Shuttle.Access multi-factor authentication
+## 2027-01 — Shuttle.Access multi-factor authentication
 
 Password sign-ins can require a code from an authenticator app (TOTP), or a single-use recovery code.  It covers the
 interactive sign-in, `POST /v1/sessions` (`OneTimeCode`) and self-service in the Portal.  `Mfa:Required` makes it
@@ -69,7 +69,7 @@ mandatory.  See [multi-factor authentication](/shuttle-access/multi-factor-authe
 
 Available in the `Shuttle.Access.*` packages from version `13.0.0`.
 
-## 2026-12 — Shuttle.Access authorization server
+## 2027-01 — Shuttle.Access authorization server
 
 The Shuttle.Access web API can act as an OAuth2 / OpenID Connect [authorization server](/shuttle-access/authorization-server) (OpenIddict).  It covers OAuth2 clients, the client credentials grant, interactive sign-in with the authorization code flow and PKCE, sign-out everywhere, and `Local` access token validation in `Shuttle.Access.AspNetCore`.  For production it loads certificates from Azure Key Vault, rotates them with `ActivateAt`, and keeps a shared, protected Data Protection key ring.
 
