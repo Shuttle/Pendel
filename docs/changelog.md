@@ -2,6 +2,20 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Duplicate handlers are rejected
+
+Registering a message handler of the same type more than once, using `HopperBuilder.AddMessageHandler`, now throws an `InvalidOperationException`.  Previously the check had no effect.  `AddMessageHandlersFrom` still ignores a handler when there is already one registered for the message type, so it can be combined with `AddMessageHandler`, provided that it is called last.
+
+In `Shuttle.Recall`, registering a second event handler for the same event type in a projection now throws an `InvalidOperationException` with a relevant message, rather than a `FormatException`.
+
+**BREAKING**: an application that registers the same message handler twice no longer starts.
+
+| Change | Upgrading |
+| --- | --- |
+| `AddMessageHandler` throws when a handler of the same type has already been registered for the message type | Remove the duplicate registration, and call `AddMessageHandler` before `AddMessageHandlersFrom` |
+
+Available in `Shuttle.Hopper` from version `24.0.0`, and in `Shuttle.Recall` from version `25.0.0`.
+
 ## 2027-01 — Message handler instances in `Shuttle.Hopper`
 
 `HopperBuilder.AddMessageHandler(object)` now uses the message handler instance that it is given.  Previously only the type was registered, and an `IMessageHandler<T>` instance was registered as an `IContextMessageHandler<T>`.
