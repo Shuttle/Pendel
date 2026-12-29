@@ -7,7 +7,7 @@ Both `Shuttle.Hopper.Scheduling.Server` and `Shuttle.Hopper.Scheduling.WebApi` r
 ```json
 {
   "ConnectionStrings": {
-    "Automation": "Server=.;Database=Automation;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
+    "Scheduling": "Server=.;Database=Scheduling;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
   },
   "Shuttle": {
     "Hopper": {
@@ -34,13 +34,21 @@ Each transport requires its binaries and a settings file, whose names are case-s
 | `{TRANSPORTS_FOLDER}/{transport}` | The binaries of the transport. The `TRANSPORTS_FOLDER` environment variable is optional and defaults to the `transports` folder of the application. |
 | `{CONFIGURATION_FOLDER}/Shuttle.Hopper.{transport}.settings.json` | The settings of the transport, next to `appsettings.json`. A transport is only loaded when this file exists, and at least one is required. |
 
-A transport is required for the inbox of the server, and for the scheme of every queue that receives notifications. The binaries are downloaded using the [`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/blob/master/.package/get-transport.ps1) script, which requires PowerShell, the .NET SDK and access to the NuGet sources:
+A transport is required for the inbox of the server, and for the scheme of every queue that receives notifications.
+
+The Docker image contains the `AzureStorageQueues` and `RabbitMQ` transports, so these only require a settings file. The binaries of any other transport, or those for an application that was published from source, are downloaded using the [`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/blob/master/.package/get-transport.ps1) script, which requires PowerShell, the .NET SDK and access to the NuGet sources:
 
 ```powershell
-./.package/get-transport.ps1 -Package Shuttle.Hopper.AzureStorageQueues -Version {version} -OutputFolder ./deployment/server/transports
+./.package/get-transport.ps1 -Package Shuttle.Hopper.Kafka -Version {version} -Runtime linux-x64
 ```
 
-The `{version}` has to have the same major version as the `Shuttle.Hopper` packages used by the server, which is `24`.
+The `{version}` has to have the same major version as the `Shuttle.Hopper` packages used by the server, which is `24`. The script creates a `transports/Kafka` folder, which can be included in an image that is based on that of the server:
+
+```dockerfile
+FROM shuttle/scheduling-server:latest
+
+COPY ./transports/ /opt/shuttle.hopper.scheduling.server/transports/
+```
 
 The URI host selects the child key of `Options`. For example, the following `Shuttle.Hopper.AzureStorageQueues.settings.json` is used by `azuresq://azure/{queue}`:
 
@@ -56,7 +64,7 @@ The URI host selects the child key of `Options`. For example, the following `Shu
 
 ### Subscriptions
 
-Notifications are published to the subscribers in the [Sql Server subscription store](/shuttle-hopper/implementations/subscription/sql-server), which has to be the same store that the subscribers use. The `Automation` database is used unless another connection string is specified:
+Notifications are published to the subscribers in the [Sql Server subscription store](/shuttle-hopper/implementations/subscription/sql-server), which has to be the same store that the subscribers use. The `Scheduling` database is used unless another connection string is specified:
 
 ```json
 {
@@ -78,7 +86,7 @@ Notifications are published to the subscribers in the [Sql Server subscription s
 ```json
 {
   "ConnectionStrings": {
-    "Automation": "Server=.;Database=Automation;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
+    "Scheduling": "Server=.;Database=Scheduling;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
   },
   "Shuttle": {
     "Access": {

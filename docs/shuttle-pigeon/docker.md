@@ -76,7 +76,7 @@ docker run -d ^
   -p 10000:10000 ^
   -p 10001:10001 ^
   -v <local-azurite-folder>:/data ^
-  mcr.microsoft.com/azure-storage/azurite
+  mcr.microsoft.com/azure-storage/azurite azurite -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
 ```
 ```ps [ps]
 docker run -d `
@@ -86,7 +86,7 @@ docker run -d `
   -p 10000:10000 `
   -p 10001:10001 `
   -v <local-azurite-folder>:/data `
-  mcr.microsoft.com/azure-storage/azurite
+  mcr.microsoft.com/azure-storage/azurite azurite -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
 ```
 ```bash [bash]
 docker run -d \
@@ -96,7 +96,7 @@ docker run -d \
   -p 10000:10000 \
   -p 10001:10001 \
   -v <local-azurite-folder>:/data \
-  mcr.microsoft.com/azure-storage/azurite
+  mcr.microsoft.com/azure-storage/azurite azurite -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
 ```
 :::
 

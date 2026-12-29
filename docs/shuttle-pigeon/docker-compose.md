@@ -8,6 +8,7 @@ We then need a specific folder, e.g. `c:\development.docker\pigeon`, in which we
 services:
     azurite:
         image: mcr.microsoft.com/azure-storage/azurite
+        command: azurite -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
         hostname: azurite
     database:
         image: shuttle/pigeon-sqlserver-linux:latest

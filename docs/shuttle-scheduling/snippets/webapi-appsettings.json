@@ -1,0 +1,23 @@
+{
+  "Serilog": {
+    "Using": ["Serilog.Sinks.Console"],
+    "MinimumLevel": {
+      "Default": "Information"
+    },
+    "WriteTo": [
+      {
+        "Name": "Console"
+      }
+    ]
+  },
+  "ConnectionStrings": {
+    "Scheduling": "Data Source=database;Initial Catalog=Scheduling;user id=sa;password=Pass!000;TrustServerCertificate=true"
+  },
+  "Shuttle": {
+    "Access": {
+      "Authorization": {
+        "BaseAddress": "http://host.docker.internal:5599"
+      }
+    }
+  }
+}

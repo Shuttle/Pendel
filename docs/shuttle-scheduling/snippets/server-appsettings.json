@@ -1,0 +1,19 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information"
+    }
+  },
+  "ConnectionStrings": {
+    "Scheduling": "Data Source=database;Initial Catalog=Scheduling;user id=sa;password=Pass!000;TrustServerCertificate=true"
+  },
+  "Shuttle": {
+    "Hopper": {
+      "Inbox": {
+        "WorkTransportUri": "azuresq://azure/scheduling-server-work",
+        "ErrorTransportUri": "azuresq://azure/scheduling-server-error",
+        "ThreadCount": 1
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ Notable changes across the Shuttle packages, newest first. For the move to `v21`
 
 ## 2027-01 — Shuttle.Hopper.Scheduling documented
 
-[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.
+[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).
 
 **BREAKING**: dates are a `DateTimeOffset`, and are named accordingly.
 
@@ -13,6 +13,7 @@ Notable changes across the Shuttle packages, newest first. For the move to `v21`
 | `ScheduleNotification.NextNotification` is now `NextNotificationAt` | Update the message handlers that use it, and deploy them with the server |
 | `nextNotification`, `nextNotificationFromInclusive` and `nextNotificationToExclusive` of the web API are now `nextNotificationAt`, `nextNotificationAtFromInclusive` and `nextNotificationAtToExclusive` | Update the clients of the web API |
 | The `NextNotification` column is now `NextNotificationAt`, a `datetimeoffset` | Stop the server and the web API, then update the [database](/shuttle-scheduling/overview#database); existing values are kept, and are regarded as UTC |
+| The connection string named `Automation` is now `Scheduling` | Rename the connection string in the configuration of the server and the web API |
 
 ## 2027-01 — Shuttle.Pigeon transports loaded as plugins
 
@@ -36,6 +37,12 @@ Available in Shuttle.Pigeon from version `4.0.0`.
 [Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins) loads transports at runtime from plugin folders, so an application does not need to reference the transport packages that it may be configured to use.  The `get-transport.ps1` script downloads a transport, with its dependencies, when an application is packaged or deployed.  All the Hopper transports can be loaded as plugins, and custom transports can do so by implementing `ITransportPlugin`.
 
 Available from version `24.0.0`.
+
+## 2027-01 — Publishing without an inbox
+
+An application that uses `Shuttle.Hopper.SqlServer.Subscription`, but does not subscribe to any message types, no longer requires an inbox.  See [Publishing only](/shuttle-hopper/implementations/subscription/sql-server#publishing-only).
+
+Available in `Shuttle.Hopper.SqlServer.Subscription` from version `24.0.0`.
 
 ## 2027-01 — `IHandlerContext.Context` removed
 

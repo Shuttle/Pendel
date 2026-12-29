@@ -26,10 +26,10 @@ A cron expression is evaluated in the local time zone of the application, which 
 
 ## Database
 
-A Sql Server database is required. It is created, or updated, by running the following in the root of the repository, which requires the [`dotnet-ef`](https://learn.microsoft.com/en-us/ef/core/cli/dotnet) tool:
+A Sql Server database is required. It is created, or updated, using the `efbundle` file from the [releases page](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/releases); see [Docker](/shuttle-scheduling/docker#database). When working from source, run the following in the root of the repository instead, which requires the [`dotnet-ef`](https://learn.microsoft.com/en-us/ef/core/cli/dotnet) tool:
 
 ```shell
-dotnet ef database update --project Shuttle.Hopper.Scheduling.SqlServer -- --connection "Server=.;Database=Automation;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
+dotnet ef database update --project Shuttle.Hopper.Scheduling.SqlServer -- --connection "Server=.;Database=Scheduling;User ID=sa;Password=Pass!000;TrustServerCertificate=True"
 ```
 
 ## Server
@@ -42,7 +42,7 @@ The `Shuttle.Hopper.Scheduling.Server` console application checks the schedules 
 
 ## Running the applications
 
-The server and the web API are run from source, or published using the .NET SDK:
+The quickest way to run the solution is by using [Docker Compose](/shuttle-scheduling/docker-compose), and the individual images are described in [Docker](/shuttle-scheduling/docker). The server and the web API may also be run from source, or published using the .NET SDK:
 
 ```shell
 dotnet publish Shuttle.Hopper.Scheduling.Server -c Release -o ./deployment/server

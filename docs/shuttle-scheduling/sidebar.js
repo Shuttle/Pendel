@@ -28,6 +28,14 @@ const scheduling = [
                 text: 'Web API',
                 link: '/shuttle-scheduling/web-api'
             },
+            {
+                text: 'Docker',
+                link: '/shuttle-scheduling/docker'
+            },
+            {
+                text: 'Docker Compose',
+                link: '/shuttle-scheduling/docker-compose'
+            },
         ]
     }
 ]

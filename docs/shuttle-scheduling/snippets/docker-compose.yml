@@ -1,0 +1,38 @@
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
+    hostname: azurite
+  database:
+    image: shuttle/scheduling-sqlserver-linux:latest
+    hostname: database
+    ports:
+      - "2434:1433"
+  server:
+    image: shuttle/scheduling-server:latest
+    restart: on-failure
+    environment:
+      - CONFIGURATION_FOLDER=.
+    depends_on:
+      - azurite
+      - database
+    volumes:
+      - type: bind
+        source: ./server-appsettings.json
+        target: /opt/shuttle.hopper.scheduling.server/appsettings.json
+      - type: bind
+        source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
+        target: /opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json
+  web-api:
+    image: shuttle/scheduling-webapi:latest
+    environment:
+      - ASPNETCORE_URLS=http://*:5088
+      - CONFIGURATION_FOLDER=.
+    depends_on:
+      - database
+    ports:
+      - "5088:5088"
+    volumes:
+      - type: bind
+        source: ./webapi-appsettings.json
+        target: /opt/shuttle.hopper.scheduling.webapi/appsettings.json
