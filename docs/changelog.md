@@ -2,6 +2,33 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Message handler instances in `Shuttle.Hopper`
+
+`HopperBuilder.AddMessageHandler(object)` now uses the message handler instance that it is given.  Previously only the type was registered, and an `IMessageHandler<T>` instance was registered as an `IContextMessageHandler<T>`.
+
+**BREAKING**: the instance is shared by all messages, and is not disposed by the service provider.
+
+| Change | Upgrading |
+| --- | --- |
+| The service provider no longer creates, or disposes, the message handler | Dispose the instance where it is created, or use `AddMessageHandler<T>(ServiceLifetime.Singleton)` |
+
+Available in `Shuttle.Hopper` from version `24.0.0`.
+
+## 2027-01 — `Shuttle.Reflection` and `Shuttle.Uris` archived
+
+`Shuttle.Reflection` and `Shuttle.Uris` are no longer maintained; the last version of both is `21.0.1`.  `Shuttle.Threading` (from `22.0.0`), `Shuttle.Mediator` (after `22.0.0`), `Shuttle.Recall` (from `25.0.0`) and `Shuttle.Hopper` (from `24.0.0`) no longer reference `Shuttle.Reflection`.  No package used `Shuttle.Uris`.
+
+**BREAKING**: code that uses `Shuttle.Reflection` without referencing it, since another Shuttle package did, no longer compiles.
+
+| Change | Upgrading |
+| --- | --- |
+| `Exception.AllMessages()` is no longer available through another package | Pass the exception to the logger, e.g. `logger.LogError(exception, "...")`, or use `exception.ToString()` |
+| Other `Shuttle.Reflection` extension methods are no longer available through another package | Copy the methods that are required, or reference `Shuttle.Reflection` version `21.0.1` directly |
+
+Registering a message or event handler that implements a non-generic interface derived from the handler interface, e.g. `IOrderHandler : IMessageHandler<PlaceOrder>`, no longer fails, and registering handlers or participants from an assembly ignores interfaces and abstract classes.
+
+The documentation has been moved to the [archive](/archive/shuttle-reflection) for existing code that still depends on the package.
+
 ## 2027-01 — Shuttle.Hopper.Scheduling documented
 
 [Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).

@@ -16,6 +16,10 @@ const sidebar = {
           text: "Pipelines",
           link: "/archive/shuttle-pipelines",
         },
+        {
+          text: "Reflection",
+          link: "/archive/shuttle-reflection",
+        },
       ],
     },
   ],

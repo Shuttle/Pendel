@@ -38,10 +38,6 @@ const sidebar = {
           link: "/shuttle/shuttle-platform",
         },
         {
-          text: "Reflection",
-          link: "/shuttle/shuttle-reflection",
-        },
-        {
           text: "Serialization",
           link: "/shuttle/shuttle-serialization",
         },
