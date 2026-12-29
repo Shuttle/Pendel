@@ -31,7 +31,7 @@ The C# [Shuttle.Pigeon.RestClient](https://www.nuget.org/packages/Shuttle.Pigeon
   "Shuttle": {
     "Pigeon": {
       "Client": {
-        "BaseAddress": "http://localhost:5268",
+        "BaseAddress": "http://localhost:5268"
       }
     }
   }

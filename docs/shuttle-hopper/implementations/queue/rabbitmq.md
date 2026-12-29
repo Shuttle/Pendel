@@ -10,6 +10,8 @@ If necessary you may want to use an *outbox* for a `store-and-forward` solution.
 dotnet add package Shuttle.Hopper.RabbitMQ
 ```
 
+An application may also load this transport at runtime, without referencing the package, as a [transport plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.RabbitMQ.settings.json` file.
+
 If you need to install RabbitMQ you can <a target='_blank' href='https://www.rabbitmq.com/download.html'>follow these instructions</a>.
 
 ## Configuration

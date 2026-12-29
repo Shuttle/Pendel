@@ -2,6 +2,53 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Shuttle.Hopper.Scheduling documented
+
+[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.
+
+**BREAKING**: dates are a `DateTimeOffset`, and are named accordingly.
+
+| Change | Upgrading |
+| --- | --- |
+| `ScheduleNotification.NextNotification` is now `NextNotificationAt` | Update the message handlers that use it, and deploy them with the server |
+| `nextNotification`, `nextNotificationFromInclusive` and `nextNotificationToExclusive` of the web API are now `nextNotificationAt`, `nextNotificationAtFromInclusive` and `nextNotificationAtToExclusive` | Update the clients of the web API |
+| The `NextNotification` column is now `NextNotificationAt`, a `datetimeoffset` | Stop the server and the web API, then update the [database](/shuttle-scheduling/overview#database); existing values are kept, and are regarded as UTC |
+
+## 2027-01 — Shuttle.Pigeon transports loaded as plugins
+
+`Shuttle.Pigeon.Server` and `Shuttle.Pigeon.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Pigeon.  The Docker images contain the Azure Storage Queues and RabbitMQ transports.  See [Transports](/shuttle-pigeon/configuration#transports).
+
+**BREAKING**: the server and the web API do not start until there is a settings file for at least one transport.
+
+| Change | Upgrading |
+| --- | --- |
+| The `Shuttle:Hopper:AzureStorageQueues` and `Shuttle:Hopper:RabbitMQ` sections are no longer used | Move the configuration names to the `Options` of `Shuttle.Hopper.AzureStorageQueues.settings.json` or `Shuttle.Hopper.RabbitMQ.settings.json`, in the same folder as `appsettings.json`, for both applications |
+| The connection string with the name of an Azure Storage Queues configuration is no longer used | Specify the `ConnectionString` in the settings file |
+| Overrides, such as user secrets and environment variables, are read from `Shuttle:Hopper:Transports:{transport}:Options` | Rename the relevant keys |
+| A mail server certificate that matches the `DnsName` message parameter must also be trusted | Correct the certificate of the mail server, or see the [MailKit](/shuttle-pigeon/configuration#mailkit) options |
+
+The server also reads its configuration from environment variables, `MailKit:DnsName` has been added, `ValidateServerCertificate` applies even when there is no `DnsName`, and a registered message without a sender is sent using the default sender.
+
+Available in Shuttle.Pigeon from version `4.0.0`.
+
+## 2027-01 — New package: `Shuttle.Hopper.Plugins`
+
+[Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins) loads transports at runtime from plugin folders, so an application does not need to reference the transport packages that it may be configured to use.  The `get-transport.ps1` script downloads a transport, with its dependencies, when an application is packaged or deployed.  All the Hopper transports can be loaded as plugins, and custom transports can do so by implementing `ITransportPlugin`.
+
+Available from version `24.0.0`.
+
+## 2027-01 — `IHandlerContext.Context` removed
+
+The obsolete `IHandlerContext.Context` member, which returned `MiddlewareContext`, has been removed from `Shuttle.Hopper`.
+
+**BREAKING**: message handlers that still use `Context` no longer compile.
+
+| Change | Upgrading |
+| --- | --- |
+| `IHandlerContext.Context` has been removed | Use `IHandlerContext.MiddlewareContext`, e.g. `context.MiddlewareContext.State` in place of `context.Context.State` |
+
+Available in `Shuttle.Hopper` from version `24.0.0`.
+
 ## 2027-01 — Documentation version `2027.1`
 
 The previous version of the documentation is available as <a href="/2026.12/" target="_self">2026.12</a>, which is also listed under "Previous versions" in the version menu.  It covers `Shuttle.Recall` prior to version `25.0.0`, and Shuttle.Access prior to version `13.0.0`.

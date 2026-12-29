@@ -13,14 +13,20 @@ The typical JSON settings structure for a queue implementation would follow the 
 ```json
 {
   "Shuttle": {
-    "ImplementationName": {
-      "configuration-name": {
+    "Hopper": {
+      "ImplementationName": {
+        "configuration-name": {
           "OptionA": "value-a"
+        }
       }
     }
   }
 }
 ```
+
+## Plugins
+
+When the transport is only known when an application is deployed, it can be loaded at runtime as a [transport plugin](/shuttle-hopper/implementations/plugins), so that the application does not need to reference each transport package.
 
 ## Streams
 

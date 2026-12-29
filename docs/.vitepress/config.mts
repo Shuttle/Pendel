@@ -5,6 +5,7 @@ import { default as extensions } from "../shuttle-extensions/sidebar";
 import { default as hopper } from "../shuttle-hopper/sidebar";
 import { default as pigeon } from "../shuttle-pigeon/sidebar";
 import { default as recall } from "../shuttle-recall/sidebar";
+import { default as scheduling } from "../shuttle-scheduling/sidebar";
 import { defineConfig } from "vitepress";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
@@ -16,6 +17,10 @@ const snapshots = [
   { text: "2026.1", link: "/2026.1/", target: "_self" },
   { text: "v-previous", link: "/pre-v21/", target: "_self" },
 ];
+
+// Navigation item text is rendered as HTML, so a description can be shown below the name (styled in theme/pendel.css).
+const describedText = (name: string, description: string) =>
+  `${name}<span class="nav-description">${description}</span>`;
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -46,14 +51,19 @@ export default defineConfig({
         text: "Solutions",
         items: [
           {
-            text: "Access",
+            text: describedText("Access", "Identity and access management"),
             activeMatch: `^/shuttle-access/`,
             link: "/shuttle-access/home",
           },
           {
-            text: "Pigeon",
+            text: describedText("Pigeon", "E-mail and notification delivery"),
             activeMatch: `^/shuttle-pigeon/`,
             link: "/shuttle-pigeon/home",
+          },
+          {
+            text: describedText("Scheduling", "Cron-based message scheduling"),
+            activeMatch: `^/shuttle-scheduling/`,
+            link: "/shuttle-scheduling/home",
           },
         ],
       },
@@ -165,6 +175,7 @@ export default defineConfig({
       ...hopper,
       ...pigeon,
       ...recall,
+      ...scheduling,
     },
   },
   vite: {

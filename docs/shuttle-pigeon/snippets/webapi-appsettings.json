@@ -24,22 +24,15 @@
     ]
   },
   "ConnectionStrings": {
-    "azure": "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite",
     "Pigeon": "Data Source=database;Initial Catalog=Pigeon;user id=sa;password=Pass!000;TrustServerCertificate=true"
   },
   "Shuttle": {
     "Access": {
-      "Client": {
+      "Authorization": {
         "BaseAddress": "http://localhost:5599"
       }
     },
     "Hopper": {
-      "AzureStorageQueues": {
-        "azure": {}
-      },
-      "RabbitMQ": {
-        ".": {}
-      },
       "MessageRoutes": [
         {
           "Uri": "azuresq://azure/pigeon-server-inbox-work",

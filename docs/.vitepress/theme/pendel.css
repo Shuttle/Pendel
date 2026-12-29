@@ -57,3 +57,13 @@ html {
 .dark .VPHero::before {
     opacity: 0.45;
 }
+
+.nav-description {
+    display: block;
+    margin-top: -4px;
+    padding-bottom: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--vp-c-text-2);
+}

@@ -11,6 +11,8 @@ Sql Server implementation of the `ITransport` interface for use with Shuttle.Hop
 dotnet add package Shuttle.Hopper.SqlServer.Queue
 ```
 
+An application may also load this transport at runtime, without referencing the package, as a [transport plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.SqlServer.Queue.settings.json` file.
+
 ## Supported providers
 
 Currently only the `Microsoft.Data.SqlClient` provider is supported but this can be extended.  You are welcome to create an issue and assistance will be provided where able; else a pull request would be most welcome.

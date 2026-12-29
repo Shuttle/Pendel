@@ -62,7 +62,7 @@ shuttle-pigeon-efbundle-win-x64.exe --connection "Server=.;Database=Pigeon;User 
 ## Azurite
 
 The server makes use of Azure Storage Queues for messaging by default — see
-[Configuration > Transports](/shuttle-pigeon/configuration#transports) if you'd like to use RabbitMQ instead. You can
+[Configuration > Transports](/shuttle-pigeon/configuration#transports) if you'd like to use another transport instead. You can
 use the following to create a local [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite):
 
 (replace `<local-azurite-folder` with a local folder where you'd like your azurite data stored; else you could remove the volume mapping)
@@ -100,6 +100,12 @@ docker run -d \
 ```
 :::
 
+## Transport settings
+
+Create a `Shuttle.Hopper.AzureStorageQueues.settings.json` file with the following contents, which is used by both the server and the web API to connect to Azurite:
+
+<<< @/shuttle-pigeon/snippets/Shuttle.Hopper.AzureStorageQueues.settings.json{json}
+
 ## Server
 
 Create a `server-appsettings.json` file with the following contents:
@@ -119,6 +125,7 @@ docker run ^
   --name pigeon-server ^
   --hostname pigeon-server ^
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json ^
+  -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json ^
   -d shuttle/pigeon-server:latest
 ```
 ```ps [ps]
@@ -129,6 +136,7 @@ docker run `
   --name pigeon-server `
   --hostname pigeon-server `
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json `
+  -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json `
   -d shuttle/pigeon-server:latest
 ```
 ```bash [bash]
@@ -138,7 +146,8 @@ docker run \
   -e "CONFIGURATION_FOLDER=." \
   --name pigeon-server \
   --hostname pigeon-server \
-  -v <settings-folder>\server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json \
+  -v <settings-folder>/server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json \
+  -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json \
   -d shuttle/pigeon-server:latest
 ```
 :::
@@ -160,7 +169,8 @@ docker run ^
   -p 5268:8080 ^
   --name pigeon-webapi ^
   --hostname pigeon-webapi ^
-  -v <setting-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json ^
+  -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json ^
+  -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json ^
   -d shuttle/pigeon-webapi:latest
 ```
 ```ps [ps]
@@ -171,7 +181,8 @@ docker run `
   -p 5268:8080 `
   --name pigeon-webapi `
   --hostname pigeon-webapi `
-  -v <setting-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json `
+  -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json `
+  -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json `
   -d shuttle/pigeon-webapi:latest
 ```
 ```bash [bash]
@@ -182,7 +193,8 @@ docker run \
   -p 5268:8080 \
   --name pigeon-webapi \
   --hostname pigeon-webapi \
-  -v <setting-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json \
+  -v <settings-folder>/webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json \
+  -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json \
   -d shuttle/pigeon-webapi:latest
 ```
 :::

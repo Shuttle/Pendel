@@ -27,8 +27,7 @@
     ]
   },
   "ConnectionStrings": {
-    "Pigeon": "server=database;database=Pigeon;user id=sa;password=Pass!000;TrustServerCertificate=true",
-    "azure": "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+    "Pigeon": "server=database;database=Pigeon;user id=sa;password=Pass!000;TrustServerCertificate=true"
   },
   "Shuttle": {
     "Pigeon": {
@@ -42,14 +41,6 @@
         "Host": "mail.example.com",
         "Username": "noreply@example.com",
         "Password": "",
-        "SenderAddress": "noreply@ebenroux.co.za",
-        "SenderDisplayName": "(no-reply)"
-      },
-      "Smtp": {
-        "Host": "smtp.example.com",
-        "Port": 587,
-        "Username": "noreply@example.com",
-        "Password": "",
         "SenderAddress": "noreply@example.com",
         "SenderDisplayName": "(no-reply)"
       },
@@ -61,12 +52,6 @@
       ]
     },
     "Hopper": {
-      "AzureStorageQueues": {
-        "azure": {}
-      },
-      "RabbitMQ": {
-        ".": {}
-      },
       "Inbox": {
         "WorkTransportUri": "azuresq://azure/pigeon-server-inbox-work",
         "DeferredTransportUri": "azuresq://azure/pigeon-server-inbox-deferred",

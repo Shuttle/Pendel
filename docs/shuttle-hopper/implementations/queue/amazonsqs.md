@@ -12,6 +12,8 @@ You may also want to take a look at [Messaging Using Amazon SQS](https://docs.aw
 dotnet add package Shuttle.Hopper.AmazonSqs
 ```
 
+An application may also load this transport at runtime, without referencing the package, as a [transport plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.AmazonSqs.settings.json` file.
+
 ## Configuration
 
 The URI structure is `amazonsqs://configuration-name/queue-name`.
