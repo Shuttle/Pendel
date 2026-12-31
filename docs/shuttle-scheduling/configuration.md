@@ -27,20 +27,6 @@ Each transport requires its binaries and a settings file, whose names are case-s
 
 A transport is required for the scheme of every queue that receives notifications.
 
-The Docker image contains the `AzureStorageQueues` and `RabbitMQ` transports, so these only require a settings file. The binaries of any other transport, or those for an application that was published from source, are downloaded using the [`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/blob/master/.package/get-transport.ps1) script, which requires PowerShell, the .NET SDK and access to the NuGet sources:
-
-```powershell
-./.package/get-transport.ps1 -Package Shuttle.Hopper.Kafka -Version {version} -Runtime linux-x64
-```
-
-The `{version}` has to have the same major version as the `Shuttle.Hopper` packages used by the server, which is `24`. The script creates a `transports/Kafka` folder, which can be included in an image that is based on that of the server:
-
-```dockerfile
-FROM shuttle/scheduling-server:latest
-
-COPY ./transports/ /opt/shuttle.hopper.scheduling.server/transports/
-```
-
 The URI host selects the child key of `Options`. For example, the following `Shuttle.Hopper.AzureStorageQueues.settings.json` is used by `azuresq://azure/{queue}`:
 
 ```json
@@ -51,6 +37,83 @@ The URI host selects the child key of `Options`. For example, the following `Shu
     }
   }
 }
+```
+
+### Adding a transport
+
+Only the server requires a transport, since the web API does not send messages. Each transport is available as an image that contains only its binaries, such as `shuttle/hopper-transport-azurestoragequeues`; see [Transport images](/shuttle-hopper/implementations/plugins#transport-images) for all of them. The tag is the version of `Shuttle.Hopper`, and has to have the same major version as that used by Shuttle.Hopper.Scheduling, which is `24` for Shuttle.Hopper.Scheduling `1.0.0`.
+
+#### Docker
+
+Copy the transport to a volume:
+
+```powershell
+docker run --rm -v scheduling-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+```
+
+Then mount the volume, and the settings file of the transport, in the server container, and set `TRANSPORTS_FOLDER` to the folder where the volume is mounted. See the [Docker](/shuttle-scheduling/docker) and [Docker Compose](/shuttle-scheduling/docker-compose) guides for the complete commands.
+
+More than one transport may be copied to the same volume. Run the transport image again, and restart the container, to use another version of the transport.
+
+#### Azure Container Apps
+
+An init container copies the transport to a volume that only exists for the replica, and the settings files are mounted from secrets:
+
+```bicep
+template: {
+  initContainers: [
+    {
+      name: 'transport'
+      image: transportImage
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+      ]
+    }
+  ]
+  containers: [
+    {
+      name: 'scheduling-server'
+      image: schedulingServerImage
+      env: [
+        { name: 'CONFIGURATION_FOLDER', value: '/configuration' }
+        { name: 'TRANSPORTS_FOLDER', value: '/transports' }
+      ]
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+        { volumeName: 'configuration', mountPath: '/configuration' }
+      ]
+    }
+  ]
+  volumes: [
+    { name: 'transports', storageType: 'EmptyDir' }
+    {
+      name: 'configuration'
+      storageType: 'Secret'
+      secrets: [
+        { secretRef: 'appsettings', path: 'appsettings.json' }
+        { secretRef: 'transport-settings', path: 'Shuttle.Hopper.AzureStorageQueues.settings.json' }
+      ]
+    }
+  ]
+}
+```
+
+#### Custom image
+
+The transport may also be included in an image that is based on that of the server, in which case `TRANSPORTS_FOLDER` is not required:
+
+```dockerfile
+FROM shuttle/scheduling-server:latest
+
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.hopper.scheduling.server/transports/
+```
+
+#### Other transports
+
+A transport that does not have an image is downloaded using the [`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/blob/master/.package/get-transport.ps1) script, which requires PowerShell, the .NET SDK and access to the NuGet sources. The folder that it creates may be mounted, or copied to a custom image:
+
+```powershell
+./.package/get-transport.ps1 -Package {package} -Version {version} -Runtime linux-x64
 ```
 
 ### Subscriptions

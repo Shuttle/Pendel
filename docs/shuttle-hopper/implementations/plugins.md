@@ -68,9 +68,45 @@ FROM my-application:1.0.0
 COPY ./transports/ /app/transports/
 ```
 
+The [transport images](#transport-images) are an alternative that requires neither PowerShell nor the .NET SDK.
+
 ::: warning
 Plugins run with the same permissions as the application, so the plugin folder should not be writable by untrusted users.
 :::
+
+## Transport images
+
+Each supported transport is also available as a Docker image that contains only its binaries, for `linux-x64`.  The tag is the version of the `Shuttle.Hopper` packages:
+
+| Transport | Image |
+| --- | --- |
+| Amazon SQS | `shuttle/hopper-transport-amazonsqs` |
+| Azure Event Hubs | `shuttle/hopper-transport-azureeventhubs` |
+| Azure Storage Queues | `shuttle/hopper-transport-azurestoragequeues` |
+| Kafka | `shuttle/hopper-transport-kafka` |
+| RabbitMQ | `shuttle/hopper-transport-rabbitmq` |
+| Sql Server | `shuttle/hopper-transport-sqlserver-queue` |
+
+When it runs, the container copies the plugin folder to the volume that is mounted at `/transports`, and then exits.  The application uses the same volume as its `PluginFolder`.  The container may be an init container, or a container that runs before the application:
+
+```powershell
+docker run --rm -v my-transports:/transports shuttle/hopper-transport-rabbitmq:{version}
+docker run -v my-transports:/app/transports:ro my-application:1.0.0
+```
+
+The folder of the transport is replaced when it already exists, and any others remain, so more than one transport may be copied to the same volume.
+
+The binaries may also be included in an image that is based on that of the application:
+
+```dockerfile
+FROM my-application:1.0.0
+
+COPY --from=shuttle/hopper-transport-rabbitmq:{version} /plugins/ /app/transports/
+```
+
+The [settings file](#settings) is not part of the transport image.
+
+See [Shuttle.Pigeon](/shuttle-pigeon/configuration#adding-a-transport) for an example that uses Docker, and one that uses Azure Container Apps.
 
 ## Settings
 

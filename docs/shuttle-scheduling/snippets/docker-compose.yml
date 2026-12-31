@@ -8,14 +8,25 @@ services:
     hostname: database
     ports:
       - "2434:1433"
+  transport:
+    image: shuttle/hopper-transport-azurestoragequeues:24.0.0
+    volumes:
+      - type: volume
+        source: transports
+        target: /transports
   server:
     image: shuttle/scheduling-server:latest
     restart: on-failure
     environment:
       - CONFIGURATION_FOLDER=.
+      - TRANSPORTS_FOLDER=/transports
     depends_on:
-      - azurite
-      - database
+      azurite:
+        condition: service_started
+      database:
+        condition: service_started
+      transport:
+        condition: service_completed_successfully
     volumes:
       - type: bind
         source: ./server-appsettings.json
@@ -23,6 +34,10 @@ services:
       - type: bind
         source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
         target: /opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json
+      - type: volume
+        source: transports
+        target: /transports
+        read_only: true
   web-api:
     image: shuttle/scheduling-webapi:latest
     environment:
@@ -36,3 +51,6 @@ services:
       - type: bind
         source: ./webapi-appsettings.json
         target: /opt/shuttle.hopper.scheduling.webapi/appsettings.json
+
+volumes:
+  transports:

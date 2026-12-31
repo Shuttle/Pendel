@@ -54,8 +54,8 @@ the Portal.
 
 A current code (or a recovery code) is needed to issue new recovery codes, which replace the old ones, or to remove
 the authenticator.  When both the device and the recovery codes are lost, an administrator removes the
-authenticator.  In the Portal this is the shield button on the identities view; through the API it is
-`DELETE /v1/identities/{id}/authenticator`, which needs `access://identities/register`.  The identity then signs in
+authenticator.  In the Portal this is in the **Sign in** section of the identity; through the API it is
+`DELETE /v1/identities/{id}/authenticator`, which needs `access://identities/manage` in the system tenant.  The identity then signs in
 with its password and registers a new authenticator.
 
 ## Endpoints

@@ -2,6 +2,68 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Shuttle.Access transports loaded as plugins
+
+`Shuttle.Access.Server` and `Shuttle.Access.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Access.  The Docker images do not contain any transport; each is available as a [transport image](/shuttle-hopper/implementations/plugins#transport-images).  See [Transports](/shuttle-access/configuration#transports).
+
+**BREAKING**: the server and the web API do not start until there are binaries, and a settings file, for at least one transport.
+
+| Change | Upgrading |
+| --- | --- |
+| The Docker images do not contain any transport | [Add](/shuttle-access/configuration#adding-a-transport) at least one, using a transport image and the `TRANSPORTS_FOLDER` environment variable, or a custom image |
+| The `Shuttle:Hopper:AzureStorageQueues` and `Shuttle:Hopper:RabbitMQ` sections are no longer used | Move the configuration names to the `Options` of `Shuttle.Hopper.AzureStorageQueues.settings.json` or `Shuttle.Hopper.RabbitMQ.settings.json`, in the same folder as `appsettings.json`, for both applications |
+| The connection string with the name of an Azure Storage Queues configuration, such as `ConnectionStrings:azure`, is no longer used | Specify the `ConnectionString` in the settings file |
+| Overrides, such as user secrets and environment variables, are read from `Shuttle:Hopper:Transports:{transport}:Options` | Rename the relevant keys |
+
+Available in Shuttle.Access from version `13.0.0`.
+
+## 2027-01 — `Register` permissions of Shuttle.Access only register
+
+The `register` permissions of Shuttle.Access now only permit registering a new entity.  Changing an existing identity, role or permission requires the `manage` permission.  The `access://roles/manage` permission (`AccessPermissions.Roles.Manage`) is new, and is registered when the application starts.
+
+**BREAKING**: a role that only has a `register` permission can no longer be used to make changes.  A role with `access://*` is not affected.
+
+| Change | Upgrading |
+| --- | --- |
+| Changing an identity, including its names, sign-in methods, roles, tenants, password, activation and authenticator, requires `access://identities/manage` rather than `access://identities/register` | Add `access://identities/manage` to the roles that change identities |
+| Renaming a role, and changing its permissions, requires `access://roles/manage` rather than `access://roles/register` | Add `access://roles/manage` to the roles that change roles |
+| Changing the name or description of a permission requires `access://permissions/manage` rather than `access://permissions/register` | Add `access://permissions/manage` to the roles that change permissions |
+| `POST /v1/roles` accepts `access://roles/register` for the active tenant, and still accepts `access://tenants/manage`, which is required for any other tenant | None |
+| `POST /v1/roles/file` requires `access://roles/register` rather than `access://permissions/register` | Add `access://roles/register` to the roles that upload a file of roles |
+| `POST /v1/roles/download` and `POST /v1/permissions/download` require `access://roles/view` and `access://permissions/view` rather than `access://permissions/register` | Add the `view` permissions to the roles that download |
+
+Available in Shuttle.Access from version `13.0.0`.
+
+## 2027-01 — Shuttle.Access checks the tenant of roles, identities and sessions
+
+A permission in one tenant no longer allows reading or changing the roles and identities, reading the sessions, or taking over the sign-in, of another tenant.
+
+**BREAKING**: these requests now return a `403` status code when the active tenant is not permitted to make the change, and only return data of the active tenant when reading.
+
+| Change | Upgrading |
+| --- | --- |
+| Renaming or removing a role, and changing its permissions, is only possible while the tenant of the role, or the system tenant, is active | Send the `Shuttle-Access-Tenant-Id` header with the tenant of the role |
+| `GET /v1/identities/{id}/password/reset-token` and `DELETE /v1/identities/{id}/authenticator` require `access://identities/manage` in the system tenant | Assign the permission in the system tenant to whoever, or whichever application, makes the request |
+| `GET /v1/roles/{id}` and `POST /v1/roles/download` only return roles of the active tenant, unless it is the system tenant | Send the `Shuttle-Access-Tenant-Id` header with the tenant of the role, or use the system tenant |
+| `GET /v1/identities/{id}` and `POST /v1/identities/search` only return identities that have been added to the active tenant, without their other tenants and the roles in them, unless it is the system tenant | Assign `access://identities/view` in the system tenant to an application that needs all identities |
+| `POST /v1/sessions/search` only returns the sessions of identities that have been added to the active tenant, with their permissions in that tenant, unless it is the system tenant | Assign `access://sessions/view` in the system tenant to an application that needs all sessions |
+| `GET /v1/tenants/{id}` and `POST /v1/tenants/search` only return the active tenant, unless it is the system tenant | Assign `access://tenants/view` in the system tenant to an application that needs all tenants |
+| `POST /v1/roles/upload` registers the roles in the active tenant, where previously it did not register any roles, and only registers missing permissions when the identity has `access://permissions/register` in the system tenant | Register the permissions first, or assign `access://permissions/register` in the system tenant |
+| `POST /v1/roles/file` returns a `400` status code that names the missing permissions, or registers them when the identity has `access://permissions/register` in the system tenant, rather than accepting a file of which the roles cannot be registered | Register the permissions first, or assign `access://permissions/register` in the system tenant |
+| Registering a role with the id of a role in another tenant fails, rather than adding permissions to that role | Leave out the id, or use a new one |
+
+Available in Shuttle.Access from version `13.0.0`.
+
+## 2027-01 — Permissions for Shuttle.Hopper.Scheduling
+
+The schedule endpoints of `Shuttle.Hopper.Scheduling.WebApi` now require the `scheduling://schedules/view` or `scheduling://schedules/manage` permission, granted in the system tenant.  Schedules can also be managed in `Shuttle.Portal`, when its `VITE_SCHEDULING_API_URL` has been specified.
+
+**BREAKING**: a session on its own no longer gives access to the schedules.
+
+| Change | Upgrading |
+| --- | --- |
+| The `/v1/schedules` endpoints return a `403` status code without the required permission | Register the [permissions](/shuttle-scheduling/web-api#permissions), and assign them to a role in the system tenant |
+
 ## 2027-01 — Duplicate handlers are rejected
 
 Registering a message handler of the same type more than once, using `HopperBuilder.AddMessageHandler`, now throws an `InvalidOperationException`.  Previously the check had no effect.  `AddMessageHandlersFrom` still ignores a handler when there is already one registered for the message type, so it can be combined with `AddMessageHandler`, provided that it is called last.
@@ -41,11 +103,13 @@ Available in `Shuttle.Hopper` from version `24.0.0`.
 
 Registering a message or event handler that implements a non-generic interface derived from the handler interface, e.g. `IOrderHandler : IMessageHandler<PlaceOrder>`, no longer fails, and registering handlers or participants from an assembly ignores interfaces and abstract classes.
 
+The [Shuttle.Reflection](https://github.com/Shuttle-Archive/Shuttle.Reflection) and [Shuttle.Uris](https://github.com/Shuttle-Archive/Shuttle.Uris) repositories are archived (read-only) and have moved to the `Shuttle-Archive` GitHub organization.
+
 The documentation has been moved to the [archive](/archive/shuttle-reflection) for existing code that still depends on the package.
 
 ## 2027-01 — Shuttle.Hopper.Scheduling documented
 
-[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).
+[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).  The server image does not contain any transport, so at least one has to be [added](/shuttle-scheduling/configuration#adding-a-transport).
 
 **BREAKING**: dates are a `DateTimeOffset`, and are named accordingly.
 
@@ -58,12 +122,13 @@ The documentation has been moved to the [archive](/archive/shuttle-reflection) f
 
 ## 2027-01 — Shuttle.Pigeon transports loaded as plugins
 
-`Shuttle.Pigeon.Server` and `Shuttle.Pigeon.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Pigeon.  The Docker images contain the Azure Storage Queues and RabbitMQ transports.  See [Transports](/shuttle-pigeon/configuration#transports).
+`Shuttle.Pigeon.Server` and `Shuttle.Pigeon.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Pigeon.  The Docker images do not contain any transport; each is available as a [transport image](/shuttle-hopper/implementations/plugins#transport-images).  See [Transports](/shuttle-pigeon/configuration#transports).
 
-**BREAKING**: the server and the web API do not start until there is a settings file for at least one transport.
+**BREAKING**: the server and the web API do not start until there are binaries, and a settings file, for at least one transport.
 
 | Change | Upgrading |
 | --- | --- |
+| The Docker images do not contain any transport | [Add](/shuttle-pigeon/configuration#adding-a-transport) at least one, using a transport image and the `TRANSPORTS_FOLDER` environment variable, or a custom image |
 | The `Shuttle:Hopper:AzureStorageQueues` and `Shuttle:Hopper:RabbitMQ` sections are no longer used | Move the configuration names to the `Options` of `Shuttle.Hopper.AzureStorageQueues.settings.json` or `Shuttle.Hopper.RabbitMQ.settings.json`, in the same folder as `appsettings.json`, for both applications |
 | The connection string with the name of an Azure Storage Queues configuration is no longer used | Specify the `ConnectionString` in the settings file |
 | Overrides, such as user secrets and environment variables, are read from `Shuttle:Hopper:Transports:{transport}:Options` | Rename the relevant keys |
@@ -75,7 +140,7 @@ Available in Shuttle.Pigeon from version `4.0.0`.
 
 ## 2027-01 — New package: `Shuttle.Hopper.Plugins`
 
-[Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins) loads transports at runtime from plugin folders, so an application does not need to reference the transport packages that it may be configured to use.  The `get-transport.ps1` script downloads a transport, with its dependencies, when an application is packaged or deployed.  All the Hopper transports can be loaded as plugins, and custom transports can do so by implementing `ITransportPlugin`.
+[Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins) loads transports at runtime from plugin folders, so an application does not need to reference the transport packages that it may be configured to use.  The `get-transport.ps1` script downloads a transport, with its dependencies, when an application is packaged or deployed.  Each transport is also available as a [Docker image](/shuttle-hopper/implementations/plugins#transport-images), such as `shuttle/hopper-transport-rabbitmq`, which copies its binaries to a volume that is used by the application.  All the Hopper transports can be loaded as plugins, and custom transports can do so by implementing `ITransportPlugin`.
 
 Available from version `24.0.0`.
 

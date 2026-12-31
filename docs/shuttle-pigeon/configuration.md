@@ -60,35 +60,98 @@ Shuttle__Hopper__Transports__RabbitMQ__Options__local__Password
 
 ### Adding a transport
 
-The Docker images contain the `AzureStorageQueues` and `RabbitMQ` transports. Any other transport is downloaded once,
-when the deployment is prepared, using the
-[`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Pigeon/blob/master/.package/get-transport.ps1) script. No code
-is required and nothing is downloaded when the applications run:
+The Docker images do not contain any transport. Each transport is available as an image that contains only its binaries,
+such as `shuttle/hopper-transport-azurestoragequeues`; see
+[Transport images](/shuttle-hopper/implementations/plugins#transport-images) for all of them. The tag is the version of
+`Shuttle.Hopper`, and has to have the same major version as that used by Shuttle.Pigeon, which is `24` for
+Shuttle.Pigeon `4.0.0`.
+
+#### Docker
+
+Copy the transport to a volume, which is used by both the server and the web API:
 
 ```powershell
-./get-transport.ps1 -Package Shuttle.Hopper.Kafka -Version {version} -Runtime linux-x64
+docker run --rm -v pigeon-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
 ```
 
-The `{version}` has to have the same major version as the `Shuttle.Hopper` packages used by Shuttle.Pigeon, which is
-`24` for Shuttle.Pigeon `4.0.0`. The script requires PowerShell, the .NET SDK and access to the NuGet sources.
+Then mount the volume, and the settings file of the transport, in each container, and set `TRANSPORTS_FOLDER` to the
+folder where the volume is mounted. See the [Docker](/shuttle-pigeon/docker) and
+[Docker Compose](/shuttle-pigeon/docker-compose) guides for the complete commands.
 
-It creates a `transports/Kafka` folder, which can be included in an image that is based on that of Shuttle.Pigeon:
+Run the transport image again, and restart the containers, to use another version of the transport.
+
+#### Azure Container Apps
+
+An init container copies the transport to a volume that only exists for the replica, and the settings files are mounted
+from secrets. The same applies to the web API:
+
+```bicep
+template: {
+  initContainers: [
+    {
+      name: 'transport'
+      image: transportImage
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+      ]
+    }
+  ]
+  containers: [
+    {
+      name: 'pigeon-server'
+      image: pigeonServerImage
+      env: [
+        { name: 'CONFIGURATION_FOLDER', value: '/configuration' }
+        { name: 'TRANSPORTS_FOLDER', value: '/transports' }
+      ]
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+        { volumeName: 'configuration', mountPath: '/configuration' }
+      ]
+    }
+  ]
+  volumes: [
+    { name: 'transports', storageType: 'EmptyDir' }
+    {
+      name: 'configuration'
+      storageType: 'Secret'
+      secrets: [
+        { secretRef: 'appsettings', path: 'appsettings.json' }
+        { secretRef: 'transport-settings', path: 'Shuttle.Hopper.AzureStorageQueues.settings.json' }
+      ]
+    }
+  ]
+}
+```
+
+#### Custom image
+
+The transport may also be included in an image that is based on that of Shuttle.Pigeon, in which case
+`TRANSPORTS_FOLDER` is not required:
 
 ::: code-group
 ```dockerfile [server]
 FROM shuttle/pigeon-server:latest
 
-COPY ./transports/ /opt/shuttle.pigeon.server/transports/
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.pigeon.server/transports/
 ```
 ```dockerfile [web API]
 FROM shuttle/pigeon-webapi:latest
 
-COPY ./transports/ /opt/shuttle.pigeon.webapi/transports/
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.pigeon.webapi/transports/
 ```
 :::
 
-The folder of a transport may also be mounted instead. In both cases the settings are provided in
-`{CONFIGURATION_FOLDER}/Shuttle.Hopper.Kafka.settings.json`.
+#### Other transports
+
+A transport that does not have an image is downloaded using the
+[`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Pigeon/blob/master/.package/get-transport.ps1) script, which
+requires PowerShell, the .NET SDK and access to the NuGet sources. The folder that it creates may be mounted, or copied
+to a custom image:
+
+```powershell
+./get-transport.ps1 -Package {package} -Version {version} -Runtime linux-x64
+```
 
 ## MailKit
 

@@ -15,14 +15,25 @@ services:
         hostname: database
         ports:
             - "2433:1433"
+    transport:
+        image: shuttle/hopper-transport-azurestoragequeues:24.0.0
+        volumes:
+            - type: volume
+              source: transports
+              target: /transports
     server:
         image:
             shuttle/pigeon-server:latest
         environment:
             - CONFIGURATION_FOLDER=.
+            - TRANSPORTS_FOLDER=/transports
         depends_on:
-            - "azurite"
-            - "database"
+            azurite:
+                condition: service_started
+            database:
+                condition: service_started
+            transport:
+                condition: service_completed_successfully
         volumes:
             - type: bind
               source: ./server-appsettings.json
@@ -30,15 +41,24 @@ services:
             - type: bind
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json
+            - type: volume
+              source: transports
+              target: /transports
+              read_only: true
     web-api:
         image:
             shuttle/pigeon-webapi:latest
         environment:
             - ASPNETCORE_URLS=http://*:5268
             - CONFIGURATION_FOLDER=.
+            - TRANSPORTS_FOLDER=/transports
         depends_on:
-            - "azurite"
-            - "server"
+            azurite:
+                condition: service_started
+            server:
+                condition: service_started
+            transport:
+                condition: service_completed_successfully
         ports:
             - "5268:5268"
         volumes:
@@ -48,7 +68,16 @@ services:
             - type: bind
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json
+            - type: volume
+              source: transports
+              target: /transports
+              read_only: true
+
+volumes:
+    transports:
 ```
+
+The server and the web API do not contain any transport.  The `transport` container copies the Azure Storage Queues transport to the `transports` volume and then exits, after which the server and the web API are started.
 
 You will also notice some bindings to the following files:-
 
@@ -66,7 +95,7 @@ Lastly, we need the `Shuttle.Hopper.AzureStorageQueues.settings.json` file, whic
 
 <<< @/shuttle-pigeon/snippets/Shuttle.Hopper.AzureStorageQueues.settings.json{json}
 
-To use another transport, see [Configuration > Transports](/shuttle-pigeon/configuration#transports).
+To use another transport, replace the image of the `transport` container, the settings file and the queue URIs; see [Configuration > Transports](/shuttle-pigeon/configuration#transports).
 
 You will now be able to run `docker-compose up` in the folder containing the above file:
 

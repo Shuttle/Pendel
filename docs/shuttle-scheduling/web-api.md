@@ -2,20 +2,35 @@
 
 The web API is hosted by the `Shuttle.Hopper.Scheduling.WebApi` minimal API application. The API documentation is provided by Scalar and is available at the `/scalar/v1` endpoint.
 
-Every request to a `/v1/schedules` endpoint requires a [Shuttle.Access](/shuttle-access/sessions) session. No specific permission is required, so any identity with a session can manage the schedules.
+Every request to a `/v1/schedules` endpoint requires a [Shuttle.Access](/shuttle-access/sessions) session with the relevant [permission](#permissions).
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/v1/schedules` | Registers a schedule. |
-| `POST` | `/v1/schedules/search` | Returns the schedules that match the specification. |
-| `GET` | `/v1/schedules/{id}` | Returns a schedule. |
-| `DELETE` | `/v1/schedules/{id}` | Removes a schedule. |
-| `PATCH` | `/v1/schedules/{id}/name` | Sets the `name`. |
-| `PATCH` | `/v1/schedules/{id}/cron-expression` | Sets the `cronExpression`, and determines when the schedule is next due. |
-| `PATCH` | `/v1/schedules/{id}/inbox-work-queue-uri` | Sets, or clears, the `inboxWorkQueueUri`. |
-| `GET` | `/v1/server/configuration` | Returns the version of the web API. No session is required. |
+| Method | Route | Permission | Description |
+| --- | --- | --- | --- |
+| `POST` | `/v1/schedules` | `manage` | Registers a schedule. |
+| `POST` | `/v1/schedules/search` | `view` | Returns the schedules that match the specification. |
+| `GET` | `/v1/schedules/{id}` | `view` | Returns a schedule. |
+| `DELETE` | `/v1/schedules/{id}` | `manage` | Removes a schedule. |
+| `PATCH` | `/v1/schedules/{id}/name` | `manage` | Sets the `name`. |
+| `PATCH` | `/v1/schedules/{id}/cron-expression` | `manage` | Sets the `cronExpression`, and determines when the schedule is next due. |
+| `PATCH` | `/v1/schedules/{id}/inbox-work-queue-uri` | `manage` | Sets, or clears, the `inboxWorkQueueUri`. |
+| `GET` | `/v1/server/configuration` |  | Returns the version of the web API. No session is required. |
 
 The request and response contracts are available in the `Shuttle.Hopper.Scheduling.WebApi.Contracts` package.
+
+## Permissions
+
+| Permission | Description |
+| --- | --- |
+| `scheduling://schedules/view` | Search for, and look up, schedules. |
+| `scheduling://schedules/manage` | Register, edit, and remove schedules. |
+| `scheduling://*` | All of the above. |
+
+Schedules do not belong to a tenant, so the permissions only apply when they have been granted in the system tenant:
+
+1. In `Shuttle.Portal`, select the system tenant and upload [`permissions.json`](https://github.com/Shuttle/Shuttle.Hopper.Scheduling/blob/master/permissions.json) on the permissions page. Permissions that have already been registered are left unchanged.
+2. Add the permissions to a role in the system tenant, and assign the role to the relevant identities.
+
+The `manage` permission does not include `view`, and managing schedules in `Shuttle.Portal` requires both. A request without the required permission returns a `403` status code.
 
 ## Registering a schedule
 

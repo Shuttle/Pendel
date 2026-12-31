@@ -5,40 +5,46 @@ configuration have their own page — see [JSON Web Tokens](/shuttle-access/json
 [Consistency](/shuttle-access/consistency) page covers `Shuttle:Recall:EventProcessing:ImmediateConsistency` in
 detail. This page covers everything else.
 
-Connection strings (`ConnectionStrings:Access`, `ConnectionStrings:azure`) and `Shuttle:Hopper` (queue transports and
-message routes — see the [Docker](/shuttle-access/docker) and [Docker Compose](/shuttle-access/docker-compose) guides
-for example values) follow standard `Shuttle.Hopper` configuration — see [Transports](#transports) below for how the
-queue transport itself is selected.
+The `ConnectionStrings:Access` connection string is that of the database. `Shuttle:Hopper` (the inbox and message routes —
+see the [Docker](/shuttle-access/docker) and [Docker Compose](/shuttle-access/docker-compose) guides for example values)
+follows standard `Shuttle.Hopper` configuration — see [Transports](#transports) below for how the queue transport itself
+is selected and configured.
 
 ## Transports
 
-`Shuttle.Access.Server` and `Shuttle.Access.WebApi` register a Hopper transport for each transport configuration
-section that is present (via `Shuttle.Access.Hosting`'s `UseConfiguredTransports`). The transport used for a queue is
-selected by the scheme of its URI, and the URI host selects the named transport (the child key of the section):
+`Shuttle.Access.Server` and `Shuttle.Access.WebApi` do not reference any Hopper transport. Transports are loaded when
+the application starts, using [transport plugins](/shuttle-hopper/implementations/plugins), so any of the
+[supported transports](/shuttle-hopper/implementations/plugins#supported-transports) may be used without changing
+Shuttle.Access.
 
-| Transport | Section | URI |
-| --- | --- | --- |
-| Azure Storage Queues | `Shuttle:Hopper:AzureStorageQueues:{name}` | `azuresq://{name}/{queue}` |
-| RabbitMQ | `Shuttle:Hopper:RabbitMQ:{name}` | `rabbitmq://{name}/{queue}` |
+Each transport requires its binaries and a settings file, whose names are case-sensitive on Linux:
 
-At least one transport section is required. For Azure Storage Queues, when neither `StorageAccount` nor
-`ConnectionString` is set, the connection string named `{name}` is used — this is how the
-[Docker](/shuttle-access/docker) and [Docker Compose](/shuttle-access/docker-compose) examples configure Azurite via
-`ConnectionStrings:azure`.
+| Location | Contents |
+| --- | --- |
+| `{TRANSPORTS_FOLDER}/{transport}` | The binaries of the transport. The `TRANSPORTS_FOLDER` environment variable is optional and defaults to the `transports` folder of the application. |
+| `{CONFIGURATION_FOLDER}/Shuttle.Hopper.{transport}.settings.json` | The settings of the transport, next to `appsettings.json`. A transport is only loaded when this file exists, and at least one is required. |
 
-Example using RabbitMQ instead of the default Azure Storage Queues:
+The transport used for a queue is selected by the scheme of its URI, and the URI host selects the child key of
+`Options`. For example, the following `Shuttle.Hopper.RabbitMQ.settings.json` is used by `rabbitmq://local/{queue}`:
+
+```json
+{
+  "Options": {
+    "local": {
+      "Host": "localhost",
+      "Username": "shuttle",
+      "Password": "shuttle!"
+    }
+  }
+}
+```
+
+The URIs are specified in `appsettings.json`:
 
 ```json
 {
   "Shuttle": {
     "Hopper": {
-      "RabbitMQ": {
-        "local": {
-          "Host": "localhost",
-          "Username": "shuttle",
-          "Password": "shuttle!"
-        }
-      },
       "Inbox": {
         "WorkTransportUri": "rabbitmq://local/access-server-inbox-work",
         "DeferredTransportUri": "rabbitmq://local/access-server-inbox-deferred",
@@ -50,6 +56,108 @@ Example using RabbitMQ instead of the default Azure Storage Queues:
 ```
 
 The web API's `MessageRoutes` URI must point at the same transport as the server's work queue.
+
+Any option may be overridden in the `Shuttle:Hopper:Transports:{transport}:Options` section of the application's
+configuration, for example using an environment variable:
+
+```text
+Shuttle__Hopper__Transports__RabbitMQ__Options__local__Password
+```
+
+### Adding a transport
+
+The Docker images do not contain any transport. Each transport is available as an image that contains only its binaries,
+such as `shuttle/hopper-transport-azurestoragequeues`; see
+[Transport images](/shuttle-hopper/implementations/plugins#transport-images) for all of them. The tag is the version of
+`Shuttle.Hopper`, and has to have the same major version as that used by Shuttle.Access, which is `24` for
+Shuttle.Access `13.0.0`.
+
+#### Docker
+
+Copy the transport to a volume, which is used by both the server and the web API:
+
+```powershell
+docker run --rm -v access-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+```
+
+Then mount the volume, and the settings file of the transport, in each container, and set `TRANSPORTS_FOLDER` to the
+folder where the volume is mounted. See the [Docker](/shuttle-access/docker) and
+[Docker Compose](/shuttle-access/docker-compose) guides for the complete commands.
+
+Run the transport image again, and restart the containers, to use another version of the transport.
+
+#### Azure Container Apps
+
+An init container copies the transport to a volume that only exists for the replica, and the settings files are mounted
+from secrets. The same applies to the web API:
+
+```bicep
+template: {
+  initContainers: [
+    {
+      name: 'transport'
+      image: transportImage
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+      ]
+    }
+  ]
+  containers: [
+    {
+      name: 'access-server'
+      image: accessServerImage
+      env: [
+        { name: 'CONFIGURATION_FOLDER', value: '/configuration' }
+        { name: 'TRANSPORTS_FOLDER', value: '/transports' }
+      ]
+      volumeMounts: [
+        { volumeName: 'transports', mountPath: '/transports' }
+        { volumeName: 'configuration', mountPath: '/configuration' }
+      ]
+    }
+  ]
+  volumes: [
+    { name: 'transports', storageType: 'EmptyDir' }
+    {
+      name: 'configuration'
+      storageType: 'Secret'
+      secrets: [
+        { secretRef: 'appsettings', path: 'appsettings.json' }
+        { secretRef: 'transport-settings', path: 'Shuttle.Hopper.AzureStorageQueues.settings.json' }
+      ]
+    }
+  ]
+}
+```
+
+#### Custom image
+
+The transport may also be included in an image that is based on that of Shuttle.Access, in which case
+`TRANSPORTS_FOLDER` is not required:
+
+::: code-group
+```dockerfile [server]
+FROM shuttle/access-server:latest
+
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.server/transports/
+```
+```dockerfile [web API]
+FROM shuttle/access-webapi:latest
+
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.webapi/transports/
+```
+:::
+
+#### Other transports
+
+A transport that does not have an image is downloaded using the
+[`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Access/blob/master/.package/get-transport.ps1) script, which
+requires PowerShell, the .NET SDK and access to the NuGet sources. The folder that it creates may be mounted, or copied
+to a custom image:
+
+```powershell
+./get-transport.ps1 -Package {package} -Version {version} -Runtime linux-x64
+```
 
 ## `Shuttle:Access` — shared
 
@@ -165,13 +273,12 @@ Bound by `PasswordAuthenticationInterceptorOptions`, when using `UsePasswordAuth
 ## Putting it together
 
 A minimal `Shuttle.Access.WebApi` configuration, combining several of the sections above with the consistency toggle
-and connection strings:
+and the connection string:
 
 ```json
 {
   "ConnectionStrings": {
-    "Access": "server=database;database=Access;user id=sa;password=Pass!000;TrustServerCertificate=true",
-    "azure": "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+    "Access": "server=database;database=Access;user id=sa;password=Pass!000;TrustServerCertificate=true"
   },
   "Shuttle": {
     "Access": {
@@ -192,7 +299,7 @@ and connection strings:
 ```
 
 The required [`IdKeySecret`](#shuttle-recall-sqlserver-storage) is not included, since it is provided by an environment
-variable or user secrets.
+variable or user secrets. The settings of the transport are in [their own file](#transports).
 
 See the [Docker](/shuttle-access/docker) and [Docker Compose](/shuttle-access/docker-compose) guides for full,
 runnable `server-appsettings.json`/`webapi-appsettings.json` examples.

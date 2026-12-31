@@ -12,8 +12,8 @@ provider, or a legacy name retained after a rename — without having to re-prov
 | `DELETE /v1/identities/{id}/alternate-names/{name}` | Removes an alternate name |
 | `PATCH /v1/identities/{id}/alternate-names/promotion` | Promotes an alternate name to be the primary name |
 
-All three are authorized against `AccessPermissions.Identities.Register` — the same permission required to register
-an identity — and are available on `IAccessClient.Identities` via [Shuttle.Access.RestClient](/shuttle-access/rest-client).
+All three are authorized against `AccessPermissions.Identities.Manage` — as is every other change to an identity, whereas
+`AccessPermissions.Identities.Register` only permits registering a new one — and are available on `IAccessClient.Identities` via [Shuttle.Access.RestClient](/shuttle-access/rest-client).
 
 An alternate name has to be unique across *all* identities, the same as a primary name; adding a name already in use
 by another identity fails.

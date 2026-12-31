@@ -100,7 +100,15 @@ docker run -d \
 ```
 :::
 
-## Transport settings
+## Transport
+
+The server and the web API do not contain any transport. Use the following to copy the Azure Storage Queues transport to the `pigeon-transports` volume, which is used by both; the container exits once this has been done:
+
+```shell
+docker run --rm -v pigeon-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+```
+
+To use another version of the transport, run the image with that version and restart the server and the web API.  See [Adding a transport](/shuttle-pigeon/configuration#adding-a-transport) for more information.
 
 Create a `Shuttle.Hopper.AzureStorageQueues.settings.json` file with the following contents, which is used by both the server and the web API to connect to Azurite:
 
@@ -122,10 +130,12 @@ docker run ^
   --network development ^
   --restart always ^
   -e "CONFIGURATION_FOLDER=." ^
+  -e "TRANSPORTS_FOLDER=/transports" ^
   --name pigeon-server ^
   --hostname pigeon-server ^
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json ^
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json ^
+  -v pigeon-transports:/transports:ro ^
   -d shuttle/pigeon-server:latest
 ```
 ```ps [ps]
@@ -133,10 +143,12 @@ docker run `
   --network development `
   --restart always `
   -e "CONFIGURATION_FOLDER=." `
+  -e "TRANSPORTS_FOLDER=/transports" `
   --name pigeon-server `
   --hostname pigeon-server `
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json `
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json `
+  -v pigeon-transports:/transports:ro `
   -d shuttle/pigeon-server:latest
 ```
 ```bash [bash]
@@ -144,10 +156,12 @@ docker run \
   --network development \
   --restart always \
   -e "CONFIGURATION_FOLDER=." \
+  -e "TRANSPORTS_FOLDER=/transports" \
   --name pigeon-server \
   --hostname pigeon-server \
   -v <settings-folder>/server-appsettings.json:/opt/shuttle.pigeon.server/appsettings.json \
   -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json \
+  -v pigeon-transports:/transports:ro \
   -d shuttle/pigeon-server:latest
 ```
 :::
@@ -166,11 +180,13 @@ docker run ^
   --network development ^
   --restart always ^
   -e "CONFIGURATION_FOLDER=." ^
+  -e "TRANSPORTS_FOLDER=/transports" ^
   -p 5268:8080 ^
   --name pigeon-webapi ^
   --hostname pigeon-webapi ^
   -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json ^
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json ^
+  -v pigeon-transports:/transports:ro ^
   -d shuttle/pigeon-webapi:latest
 ```
 ```ps [ps]
@@ -178,11 +194,13 @@ docker run `
   --network development `
   --restart always `
   -e "CONFIGURATION_FOLDER=." `
+  -e "TRANSPORTS_FOLDER=/transports" `
   -p 5268:8080 `
   --name pigeon-webapi `
   --hostname pigeon-webapi `
   -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json `
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json `
+  -v pigeon-transports:/transports:ro `
   -d shuttle/pigeon-webapi:latest
 ```
 ```bash [bash]
@@ -190,11 +208,13 @@ docker run \
   --network development \
   --restart always \
   -e "CONFIGURATION_FOLDER=." \
+  -e "TRANSPORTS_FOLDER=/transports" \
   -p 5268:8080 \
   --name pigeon-webapi \
   --hostname pigeon-webapi \
   -v <settings-folder>/webapi-appsettings.json:/opt/shuttle.pigeon.webapi/appsettings.json \
   -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json \
+  -v pigeon-transports:/transports:ro \
   -d shuttle/pigeon-webapi:latest
 ```
 :::

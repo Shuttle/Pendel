@@ -24,7 +24,15 @@ Create a `server-appsettings.json` file with the following contents, and change 
 
 <<< @/shuttle-scheduling/snippets/server-appsettings.json{json}
 
-Create a `Shuttle.Hopper.AzureStorageQueues.settings.json` file with the following contents, or see [Configuration > Transports](/shuttle-scheduling/configuration#transports) to use another transport:
+The server does not contain any transport. Use the following to copy the Azure Storage Queues transport to the `scheduling-transports` volume; the container exits once this has been done:
+
+```shell
+docker run --rm -v scheduling-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+```
+
+To use another transport, or another version, see [Adding a transport](/shuttle-scheduling/configuration#adding-a-transport).
+
+Create a `Shuttle.Hopper.AzureStorageQueues.settings.json` file with the following contents:
 
 <<< @/shuttle-scheduling/snippets/Shuttle.Hopper.AzureStorageQueues.settings.json{json}
 
@@ -36,10 +44,12 @@ docker run ^
   --network development ^
   --restart always ^
   -e "CONFIGURATION_FOLDER=." ^
+  -e "TRANSPORTS_FOLDER=/transports" ^
   --name scheduling-server ^
   --hostname scheduling-server ^
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.hopper.scheduling.server/appsettings.json ^
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json ^
+  -v scheduling-transports:/transports:ro ^
   -d shuttle/scheduling-server:latest
 ```
 ```ps [ps]
@@ -47,10 +57,12 @@ docker run `
   --network development `
   --restart always `
   -e "CONFIGURATION_FOLDER=." `
+  -e "TRANSPORTS_FOLDER=/transports" `
   --name scheduling-server `
   --hostname scheduling-server `
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.hopper.scheduling.server/appsettings.json `
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json `
+  -v scheduling-transports:/transports:ro `
   -d shuttle/scheduling-server:latest
 ```
 ```bash [bash]
@@ -58,10 +70,12 @@ docker run \
   --network development \
   --restart always \
   -e "CONFIGURATION_FOLDER=." \
+  -e "TRANSPORTS_FOLDER=/transports" \
   --name scheduling-server \
   --hostname scheduling-server \
   -v <settings-folder>/server-appsettings.json:/opt/shuttle.hopper.scheduling.server/appsettings.json \
   -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json \
+  -v scheduling-transports:/transports:ro \
   -d shuttle/scheduling-server:latest
 ```
 :::

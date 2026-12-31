@@ -1,7 +1,7 @@
 # Shuttle.Reflection
 
 ::: warning ARCHIVED
-`Shuttle.Reflection` is no longer maintained; the last version is `21.0.1`.  There is no replacement package: the Shuttle packages that used it now contain the little that they need.  This page is kept for existing code only.  See the [change log](/changelog#_2027-01-—-shuttle-reflection-and-shuttle-uris-archived).
+`Shuttle.Reflection` is no longer maintained; the last version is `21.0.1`.  There is no replacement package: the Shuttle packages that used it now contain the little that they need.  The [source repository](https://github.com/Shuttle-Archive/Shuttle.Reflection) is archived in the `Shuttle-Archive` GitHub organization.  This page is kept for existing code only.  See the [change log](/changelog#_2027-01-—-shuttle-reflection-and-shuttle-uris-archived).
 :::
 
 Provides various methods to facilitate reflection handling.
