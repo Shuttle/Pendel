@@ -12,14 +12,14 @@ services:
     image: shuttle/hopper-transport-azurestoragequeues:24.0.0
     volumes:
       - type: volume
-        source: transports
-        target: /transports
+        source: plugins
+        target: /target
   server:
     image: shuttle/scheduling-server:latest
     restart: on-failure
     environment:
       - CONFIGURATION_FOLDER=.
-      - TRANSPORTS_FOLDER=/transports
+      - PLUGINS_FOLDER=/plugins
     depends_on:
       azurite:
         condition: service_started
@@ -35,8 +35,8 @@ services:
         source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
         target: /opt/shuttle.hopper.scheduling.server/Shuttle.Hopper.AzureStorageQueues.settings.json
       - type: volume
-        source: transports
-        target: /transports
+        source: plugins
+        target: /plugins
         read_only: true
   web-api:
     image: shuttle/scheduling-webapi:latest
@@ -53,4 +53,4 @@ services:
         target: /opt/shuttle.hopper.scheduling.webapi/appsettings.json
 
 volumes:
-  transports:
+  plugins:

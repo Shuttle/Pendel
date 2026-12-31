@@ -4,16 +4,16 @@ Notable changes across the Shuttle packages, newest first. For the move to `v21`
 
 ## 2027-01 — Shuttle.Access transports loaded as plugins
 
-`Shuttle.Access.Server` and `Shuttle.Access.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Access.  The Docker images do not contain any transport; each is available as a [transport image](/shuttle-hopper/implementations/plugins#transport-images).  See [Transports](/shuttle-access/configuration#transports).
+`Shuttle.Access.Server` and `Shuttle.Access.WebApi` no longer reference any transport.  They load the configured transports when they start, using [plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Access.  The Docker images do not contain any transport; each is available as a [Docker image](/shuttle-hopper/implementations/plugins#plugin-images).  See [Transports](/shuttle-access/configuration#transports).
 
 **BREAKING**: the server and the web API do not start until there are binaries, and a settings file, for at least one transport.
 
 | Change | Upgrading |
 | --- | --- |
-| The Docker images do not contain any transport | [Add](/shuttle-access/configuration#adding-a-transport) at least one, using a transport image and the `TRANSPORTS_FOLDER` environment variable, or a custom image |
+| The Docker images do not contain any transport | [Add](/shuttle-access/configuration#adding-a-transport) at least one, using a transport image and the `PLUGINS_FOLDER` environment variable, or a custom image |
 | The `Shuttle:Hopper:AzureStorageQueues` and `Shuttle:Hopper:RabbitMQ` sections are no longer used | Move the configuration names to the `Options` of `Shuttle.Hopper.AzureStorageQueues.settings.json` or `Shuttle.Hopper.RabbitMQ.settings.json`, in the same folder as `appsettings.json`, for both applications |
 | The connection string with the name of an Azure Storage Queues configuration, such as `ConnectionStrings:azure`, is no longer used | Specify the `ConnectionString` in the settings file |
-| Overrides, such as user secrets and environment variables, are read from `Shuttle:Hopper:Transports:{transport}:Options` | Rename the relevant keys |
+| Overrides, such as user secrets and environment variables, are read from `Shuttle:Plugins:Shuttle.Hopper.{transport}:Options` | Rename the relevant keys |
 
 Available in Shuttle.Access from version `13.0.0`.
 
@@ -109,7 +109,7 @@ The documentation has been moved to the [archive](/archive/shuttle-reflection) f
 
 ## 2027-01 — Shuttle.Hopper.Scheduling documented
 
-[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [transport plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).  The server image does not contain any transport, so at least one has to be [added](/shuttle-scheduling/configuration#adding-a-transport).
+[Shuttle.Hopper.Scheduling](/shuttle-scheduling/home) sends a message whenever a schedule, defined by a cron expression, is due.  It uses `Shuttle.Hopper` version `24.0.0`, with [plugins](/shuttle-hopper/implementations/plugins), and Shuttle.Access version `13.0.0`.  The server and the web API are available as Docker images; see [Docker Compose](/shuttle-scheduling/docker-compose).  The server image does not contain any transport, so at least one has to be [added](/shuttle-scheduling/configuration#adding-a-transport).
 
 **BREAKING**: dates are a `DateTimeOffset`, and are named accordingly.
 
@@ -122,27 +122,29 @@ The documentation has been moved to the [archive](/archive/shuttle-reflection) f
 
 ## 2027-01 — Shuttle.Pigeon transports loaded as plugins
 
-`Shuttle.Pigeon.Server` and `Shuttle.Pigeon.WebApi` no longer reference any transport.  They load the configured transports when they start, using [transport plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Pigeon.  The Docker images do not contain any transport; each is available as a [transport image](/shuttle-hopper/implementations/plugins#transport-images).  See [Transports](/shuttle-pigeon/configuration#transports).
+`Shuttle.Pigeon.Server` and `Shuttle.Pigeon.WebApi` no longer reference any transport.  They load the configured transports when they start, using [plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Pigeon.  The Docker images do not contain any transport; each is available as a [Docker image](/shuttle-hopper/implementations/plugins#plugin-images).  See [Transports](/shuttle-pigeon/configuration#transports).
 
 **BREAKING**: the server and the web API do not start until there are binaries, and a settings file, for at least one transport.
 
 | Change | Upgrading |
 | --- | --- |
-| The Docker images do not contain any transport | [Add](/shuttle-pigeon/configuration#adding-a-transport) at least one, using a transport image and the `TRANSPORTS_FOLDER` environment variable, or a custom image |
+| The Docker images do not contain any transport | [Add](/shuttle-pigeon/configuration#adding-a-transport) at least one, using a transport image and the `PLUGINS_FOLDER` environment variable, or a custom image |
 | The `Shuttle:Hopper:AzureStorageQueues` and `Shuttle:Hopper:RabbitMQ` sections are no longer used | Move the configuration names to the `Options` of `Shuttle.Hopper.AzureStorageQueues.settings.json` or `Shuttle.Hopper.RabbitMQ.settings.json`, in the same folder as `appsettings.json`, for both applications |
 | The connection string with the name of an Azure Storage Queues configuration is no longer used | Specify the `ConnectionString` in the settings file |
-| Overrides, such as user secrets and environment variables, are read from `Shuttle:Hopper:Transports:{transport}:Options` | Rename the relevant keys |
+| Overrides, such as user secrets and environment variables, are read from `Shuttle:Plugins:Shuttle.Hopper.{transport}:Options` | Rename the relevant keys |
 | A mail server certificate that matches the `DnsName` message parameter must also be trusted | Correct the certificate of the mail server, or see the [MailKit](/shuttle-pigeon/configuration#mailkit) options |
 
 The server also reads its configuration from environment variables, `MailKit:DnsName` has been added, `ValidateServerCertificate` applies even when there is no `DnsName`, and a registered message without a sender is sent using the default sender.
 
 Available in Shuttle.Pigeon from version `4.0.0`.
 
-## 2027-01 — New package: `Shuttle.Hopper.Plugins`
+## 2027-01 — New package: `Shuttle.Plugins`
 
-[Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins) loads transports at runtime from plugin folders, so an application does not need to reference the transport packages that it may be configured to use.  The `get-transport.ps1` script downloads a transport, with its dependencies, when an application is packaged or deployed.  Each transport is also available as a [Docker image](/shuttle-hopper/implementations/plugins#transport-images), such as `shuttle/hopper-transport-rabbitmq`, which copies its binaries to a volume that is used by the application.  All the Hopper transports can be loaded as plugins, and custom transports can do so by implementing `ITransportPlugin`.
+[Shuttle.Plugins](/shuttle/shuttle-plugins) loads plugins at runtime from plugin folders, so an application does not need to reference the packages that it may be configured to use.  The `get-plugin.ps1` script downloads a package, with its dependencies, when an application is packaged or deployed.
 
-Available from version `24.0.0`.
+All the Hopper transports, as well as the Sql Server subscription storage, can be [loaded as plugins](/shuttle-hopper/implementations/plugins), and custom implementations can do so by implementing `IPlugin`.  Each is also available as a [Docker image](/shuttle-hopper/implementations/plugins#plugin-images), such as `shuttle/hopper-transport-rabbitmq`, which copies its binaries to a volume that is used by the application.
+
+Available in `Shuttle.Plugins` from version `1.0.0`, and in the `Shuttle.Hopper` packages from version `24.0.0`.
 
 ## 2027-01 — Publishing without an inbox
 

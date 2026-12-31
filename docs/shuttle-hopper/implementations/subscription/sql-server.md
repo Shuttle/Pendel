@@ -77,6 +77,32 @@ The default JSON settings structure is as follows:
 }
 ```
 
+## Loading as a plugin
+
+An application can load this package at runtime, without referencing it, by using [Shuttle.Plugins](/shuttle/shuttle-plugins). The options are then specified in a `Shuttle.Hopper.SqlServer.Subscription.settings.json` file; see [Plugins](/shuttle-hopper/implementations/plugins):
+
+```json
+{
+  "Options": {
+    "ConnectionString": "connection-string",
+    "Schema": "dbo",
+    "ConfigureDatabase": true
+  }
+}
+```
+
+The connection string may also be that of the application, in which case `ConnectionStringName` contains its name in the `ConnectionStrings` section of the application's configuration:
+
+```json
+{
+  "Options": {
+    "ConnectionStringName": "Main"
+  }
+}
+```
+
+The `ConnectionString` is used when both are specified. The inbox and the message types remain part of the `HopperOptions`.
+
 ## Options
 
 | Option | Default | Description |
@@ -99,10 +125,9 @@ When `ConfigureDatabase` is `true`, the following objects are created automatica
 
 ## Key Requirements
 
-1. `HopperOptions.Inbox.WorkTransportUri` must be set before subscription registration
-2. At least one message type must be configured in `HopperOptions.Subscription.MessageTypes`
-3. The `ConnectionString` option is mandatory and validated at startup
-4. The `Schema` option is mandatory and must be a valid SQL identifier
+1. `HopperOptions.Inbox.WorkTransportUri` must be set when there are message types to subscribe to
+2. The `ConnectionString` option is mandatory and validated at startup
+3. The `Schema` option is mandatory and must be a valid SQL identifier
 
 ## How It Works
 

@@ -6,7 +6,7 @@ The quickest way to get started is to install [Docker](https://www.docker.com/ge
 
 The `database` image contains a `Scheduling` database, and is intended for demonstration purposes only. The schedules are lost when its container is removed.
 
-The server does not contain any transport. The `transport` container copies the Azure Storage Queues transport to the `transports` volume and then exits, after which the server is started.
+The server does not contain any transport. The `transport` container copies the Azure Storage Queues transport to the `plugins` volume and then exits, after which the server is started.
 
 The `server-appsettings.json` file configures the server:
 

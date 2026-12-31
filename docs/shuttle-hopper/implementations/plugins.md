@@ -1,112 +1,65 @@
-# Transport Plugins
+# Plugins
 
-The `Shuttle.Hopper.Plugins` package loads transports at runtime, which means that an application does not need to reference the transport packages that it may be configured to use.  This is useful for products such as [Shuttle.Pigeon](/shuttle-pigeon/configuration#transports), where the transport is chosen when the product is deployed.
+The transports, and the subscription storage, can be loaded at runtime using [Shuttle.Plugins](/shuttle/shuttle-plugins), which means that an application does not need to reference the packages that it may be configured to use.  This is useful for products such as [Shuttle.Pigeon](/shuttle-pigeon/configuration#transports), where the transport is chosen when the product is deployed.
 
 An application that always uses the same transport should reference the package of that transport instead.
 
 ## Installation
 
 ```bash
-dotnet add package Shuttle.Hopper.Plugins
+dotnet add package Shuttle.Hopper
+dotnet add package Shuttle.Plugins
 ```
 
 ## Registration
 
 ```c#
 services
+    .AddPlugins(configuration, options =>
+    {
+        options.PluginFolder = "plugins";
+        options.SettingsFolder = "/etc/my-application";
+    })
     .AddHopper(options =>
     {
         configuration.GetSection(HopperOptions.SectionName).Bind(options);
-    })
-    .UseTransportPlugins(configuration, options =>
-    {
-        options.PluginFolder = "transports";
-        options.SettingsFolder = "/etc/my-application";
     });
 ```
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `PluginFolder` | `"transports"` | The folder that contains a sub-folder for the binaries of each plugin. |
-| `SettingsFolder` | | The folder that contains the settings file of each plugin, which may be the folder that contains `appsettings.json`.  When empty, the application's base directory is used. |
-
-Relative paths are relative to the application's base directory.
+Each plugin has a folder and a settings file, both with the name of its assembly, which is case-sensitive on Linux:
 
 ```text
-{PluginFolder}/RabbitMQ/Shuttle.Hopper.RabbitMQ.dll (and all its dependencies)
+{PluginFolder}/Shuttle.Hopper.RabbitMQ/Shuttle.Hopper.RabbitMQ.dll (and all its dependencies)
 {SettingsFolder}/Shuttle.Hopper.RabbitMQ.settings.json
 ```
 
-The settings file is named `Shuttle.Hopper.{plugin-name}.settings.json`, where the name of the plugin is that of its folder in the `PluginFolder`; these are case-sensitive on Linux.  A plugin is only loaded when it has a settings file, so binaries may be deployed for transports that are not used.
+A plugin is only loaded when it has a settings file.  See [Shuttle.Plugins](/shuttle/shuttle-plugins) for the options, versions and isolation.
 
-## Downloading a transport
+## Supported plugins
 
-A NuGet package does not contain its dependencies, so these have to be gathered into the plugin folder when the application is packaged or deployed.  Nothing is downloaded when the application runs.
+### Supported transports
 
-The [`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Hopper/blob/master/Shuttle.Hopper.Plugins/get-transport.ps1) script does this for one or more packages, and may be used in a CI/CD pipeline:
-
-```powershell
-./get-transport.ps1 -Package Shuttle.Hopper.RabbitMQ,Shuttle.Hopper.Kafka -Version {version} -OutputFolder ./transports
-```
-
-| Parameter | Default | Description |
+| Transport | Plugin | Scheme |
 | --- | --- | --- |
-| `Package` | | One or more package names.  The plugin folder has the name of the package without the `Shuttle.Hopper.` prefix. |
-| `Version` | | The version of the packages. |
-| `OutputFolder` | `transports` | The folder that contains the plugin folders.  An existing plugin folder is replaced. |
-| `Runtime` | | Only includes the files for a runtime identifier, such as `linux-x64`, which reduces the size of transports with native libraries. |
-| `Source` | | Additional NuGet sources. |
-| `Framework` | `net10.0` | The target framework of the application. |
+| [Amazon SQS](/shuttle-hopper/implementations/queue/amazonsqs) | `Shuttle.Hopper.AmazonSqs` | `amazonsqs` |
+| [Azure Event Hubs](/shuttle-hopper/implementations/stream/azureeh) | `Shuttle.Hopper.AzureEventHubs` | `azureeh` |
+| [Azure Storage Queues](/shuttle-hopper/implementations/queue/azuresq) | `Shuttle.Hopper.AzureStorageQueues` | `azuresq` |
+| [Kafka](/shuttle-hopper/implementations/stream/kafka) | `Shuttle.Hopper.Kafka` | `kafka` |
+| [RabbitMQ](/shuttle-hopper/implementations/queue/rabbitmq) | `Shuttle.Hopper.RabbitMQ` | `rabbitmq` |
+| [Sql Server](/shuttle-hopper/implementations/queue/sql-server) | `Shuttle.Hopper.SqlServer.Queue` | `sqlserver` |
 
-The script requires PowerShell, the .NET SDK and access to the NuGet sources, whereas the application does not.
+Options that can only be set in code are not available to a plugin, with the following exceptions:
 
-The folder can then be included in a container image that is based on that of the application:
+- Amazon SQS: `AccessKey`, `SecretKey` and, optionally, `SessionToken` may be specified in place of `AwsCredentials`.  The default credential provider chain of the AWS SDK is used when there are no keys.
+- Azure Event Hubs: `DefaultStartingPosition` may be `Earliest` or `Latest`.
 
-```dockerfile
-FROM my-application:1.0.0
+The outbox support of the Sql Server transport (`UseOutboxDbContext<TDbContext>`) requires the `DbContext` type of the application, so the transport has to be referenced by the application in order to use it.
 
-COPY ./transports/ /app/transports/
-```
+### Supported subscription storage
 
-The [transport images](#transport-images) are an alternative that requires neither PowerShell nor the .NET SDK.
-
-::: warning
-Plugins run with the same permissions as the application, so the plugin folder should not be writable by untrusted users.
-:::
-
-## Transport images
-
-Each supported transport is also available as a Docker image that contains only its binaries, for `linux-x64`.  The tag is the version of the `Shuttle.Hopper` packages:
-
-| Transport | Image |
+| Storage | Plugin |
 | --- | --- |
-| Amazon SQS | `shuttle/hopper-transport-amazonsqs` |
-| Azure Event Hubs | `shuttle/hopper-transport-azureeventhubs` |
-| Azure Storage Queues | `shuttle/hopper-transport-azurestoragequeues` |
-| Kafka | `shuttle/hopper-transport-kafka` |
-| RabbitMQ | `shuttle/hopper-transport-rabbitmq` |
-| Sql Server | `shuttle/hopper-transport-sqlserver-queue` |
-
-When it runs, the container copies the plugin folder to the volume that is mounted at `/transports`, and then exits.  The application uses the same volume as its `PluginFolder`.  The container may be an init container, or a container that runs before the application:
-
-```powershell
-docker run --rm -v my-transports:/transports shuttle/hopper-transport-rabbitmq:{version}
-docker run -v my-transports:/app/transports:ro my-application:1.0.0
-```
-
-The folder of the transport is replaced when it already exists, and any others remain, so more than one transport may be copied to the same volume.
-
-The binaries may also be included in an image that is based on that of the application:
-
-```dockerfile
-FROM my-application:1.0.0
-
-COPY --from=shuttle/hopper-transport-rabbitmq:{version} /plugins/ /app/transports/
-```
-
-The [settings file](#settings) is not part of the transport image.
-
-See [Shuttle.Pigeon](/shuttle-pigeon/configuration#adding-a-transport) for an example that uses Docker, and one that uses Azure Container Apps.
+| [Sql Server](/shuttle-hopper/implementations/subscription/sql-server#loading-as-a-plugin) | `Shuttle.Hopper.SqlServer.Subscription` |
 
 ## Settings
 
@@ -124,58 +77,89 @@ For example, `Shuttle.Hopper.RabbitMQ.settings.json`:
 }
 ```
 
-Each child of `Options` is a configuration name, which is the host in the transport URI, e.g. `rabbitmq://local/queue-name`.  The available options are those of the relevant transport.
+For a transport, each child of `Options` is a configuration name, which is the host in the transport URI, e.g. `rabbitmq://local/queue-name`.  The available options are those of the relevant transport.
 
-The assembly that is loaded is `Shuttle.Hopper.{plugin-name}`.  When the assembly of a transport has another name, that name is specified, without a path or extension, in an `Assembly` value next to `Options`.
-
-Any value in `Options` may be overridden, or added, by the `Shuttle:Hopper:Transports:{plugin-name}` section of the `IConfiguration` instance passed to `UseTransportPlugins`.  For example, when that configuration includes environment variables, a password may be provided as follows:
+Any value in `Options` may be overridden, or added, by the `Shuttle:Plugins:{plugin}` section of the configuration of the application.  For example, when that configuration includes environment variables, a password may be provided as follows:
 
 ```text
-Shuttle__Hopper__Transports__RabbitMQ__Options__local__Password
+Shuttle__Plugins__Shuttle.Hopper.RabbitMQ__Options__local__Password
 ```
 
 The transport URIs themselves (inbox, outbox and message routes) remain part of the [Hopper options](/shuttle-hopper/options/hopper).
 
-## Supported transports
+## Downloading a plugin
 
-| Transport | Plugin name | Scheme |
-| --- | --- | --- |
-| [Amazon SQS](/shuttle-hopper/implementations/queue/amazonsqs) | `AmazonSqs` | `amazonsqs` |
-| [Azure Event Hubs](/shuttle-hopper/implementations/stream/azureeh) | `AzureEventHubs` | `azureeh` |
-| [Azure Storage Queues](/shuttle-hopper/implementations/queue/azuresq) | `AzureStorageQueues` | `azuresq` |
-| [Kafka](/shuttle-hopper/implementations/stream/kafka) | `Kafka` | `kafka` |
-| [RabbitMQ](/shuttle-hopper/implementations/queue/rabbitmq) | `RabbitMQ` | `rabbitmq` |
-| [Sql Server](/shuttle-hopper/implementations/queue/sql-server) | `SqlServer.Queue` | `sqlserver` |
+The [`get-plugin.ps1`](https://github.com/Shuttle/Shuttle.PlugIns/blob/master/get-plugin.ps1) script downloads packages, including their dependencies, into the plugin folder when an application is packaged or deployed:
 
-Options that can only be set in code are not available to a plugin, with the following exceptions:
+```powershell
+./get-plugin.ps1 -Package Shuttle.Hopper.RabbitMQ,Shuttle.Hopper.SqlServer.Subscription -Version {version} -OutputFolder ./plugins
+```
 
-- Amazon SQS: `AccessKey`, `SecretKey` and, optionally, `SessionToken` may be specified in place of `AwsCredentials`.  The default credential provider chain of the AWS SDK is used when there are no keys.
-- Azure Event Hubs: `DefaultStartingPosition` may be `Earliest` or `Latest`.
+See [Downloading plugins](/shuttle/shuttle-plugins#downloading-plugins) for the parameters.  The folder can then be included in a container image that is based on that of the application:
 
-The outbox support of the Sql Server transport (`UseOutboxDbContext<TDbContext>`) requires the `DbContext` type of the application, so the transport has to be referenced by the application in order to use it.
+```dockerfile
+FROM my-application:1.0.0
 
-## Loaded plugins
+COPY ./plugins/ /app/plugins/
+```
 
-A `TransportPluginRegistration` singleton, containing the `Name`, `Scheme`, `ConfigurationNames` and `AssemblyPath`, is registered for each plugin that has been loaded.
+The [plugin images](#plugin-images) are an alternative that requires neither PowerShell nor the .NET SDK.
 
-A `TransportPluginException` is thrown by `UseTransportPlugins` when no plugin is active, or when a plugin cannot be loaded.  Plugins are not reloaded; changes require a restart.
+## Plugin images
 
-## Creating a plugin
+Each plugin is also available as a Docker image that contains only its binaries, for `linux-x64`.  The tag is the version of the `Shuttle.Hopper` packages:
 
-Implement `ITransportPlugin` (in `Shuttle.Hopper`) and identify the implementation using the `TransportPlugin` assembly attribute:
+| Plugin | Image |
+| --- | --- |
+| Amazon SQS | `shuttle/hopper-transport-amazonsqs` |
+| Azure Event Hubs | `shuttle/hopper-transport-azureeventhubs` |
+| Azure Storage Queues | `shuttle/hopper-transport-azurestoragequeues` |
+| Kafka | `shuttle/hopper-transport-kafka` |
+| RabbitMQ | `shuttle/hopper-transport-rabbitmq` |
+| Sql Server queues | `shuttle/hopper-transport-sqlserver-queue` |
+| Sql Server subscriptions | `shuttle/hopper-subscription-sqlserver` |
+
+When it runs, the container copies the plugin folder to the volume that is mounted at `/target`, and then exits.  The application uses the same volume as its `PluginFolder`.  The container may be an init container, or a container that runs before the application:
+
+```powershell
+docker run --rm -v my-plugins:/target shuttle/hopper-transport-rabbitmq:{version}
+docker run -v my-plugins:/app/plugins:ro my-application:1.0.0
+```
+
+The folder of the plugin is replaced when it already exists, and any others remain, so more than one plugin may be copied to the same volume.
+
+The binaries may also be included in an image that is based on that of the application:
+
+```dockerfile
+FROM my-application:1.0.0
+
+COPY --from=shuttle/hopper-transport-rabbitmq:{version} /plugins/ /app/plugins/
+```
+
+The [settings file](#settings) is not part of the image.
+
+See [Shuttle.Pigeon](/shuttle-pigeon/configuration#adding-a-transport) for an example that uses Docker, and one that uses Azure Container Apps.
+
+## Configured transports
+
+A `ConfiguredTransport` singleton, containing the `Scheme` and the `Name`, is registered for each configuration name of a transport that has been loaded.  Inject `IEnumerable<ConfiguredTransport>` to determine whether a transport URI can be used.
+
+## Creating a transport plugin
+
+Implement `IPlugin`, as described in [Creating a plugin](/shuttle/shuttle-plugins#creating-a-plugin):
 
 ```c#
-[assembly: TransportPlugin(typeof(MyTransportPlugin))]
+[assembly: Plugin(typeof(MyTransportPlugin))]
 
-public class MyTransportPlugin : ITransportPlugin
+public class MyTransportPlugin : IPlugin
 {
-    public string Scheme => "my-transport";
-
-    public void Configure(HopperBuilder hopperBuilder, IConfiguration options)
+    public void Configure(IPluginContext context)
     {
+        var hopperBuilder = new HopperBuilder(context.Services);
+
         hopperBuilder.UseMyTransport(builder =>
         {
-            foreach (var section in options.GetChildren())
+            foreach (var section in hopperBuilder.AddConfiguredTransports("my-transport", context.Options))
             {
                 builder.Configure(section.Key, transportOptions => section.Bind(transportOptions));
             }
@@ -184,20 +168,7 @@ public class MyTransportPlugin : ITransportPlugin
 }
 ```
 
-## Versions and isolation
-
-Each plugin is loaded into its own `AssemblyLoadContext`, so its dependencies do not conflict with those of the application or other plugins.  The exceptions are:
-
-- `Shuttle.*` and `Microsoft.Extensions.*` assemblies are those of the application, when it has them, as these types are shared.  Loading fails when the application's major version is older than that required by the plugin.
-- `System.*` assemblies are those of the application when they are at least the version required by the plugin.
-
-A plugin has to be built against the same major version of `Shuttle.Hopper` as that used by the application.  The minor version may be newer, so an application does not need to be updated in order to use a newer transport.  A transport that does rely on functionality added in a specific version should declare it, so that an older application rejects it:
-
-```c#
-[assembly: TransportPlugin(typeof(MyTransportPlugin), MinimumHopperVersion = "24.1.0")]
-```
-
-Applications that are trimmed, or published using native AOT, are not supported.
+`AddConfiguredTransports` registers the `ConfiguredTransport` instances, and throws an exception when there are no configuration names.  A scheme may only be used by one transport, otherwise an exception is thrown when the bus is started.
 
 ## Sample
 

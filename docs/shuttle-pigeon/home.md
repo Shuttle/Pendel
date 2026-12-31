@@ -6,4 +6,4 @@ A notification message solution that is able to send e-mails using the following
 - Postmark
 - SendGrid
 
-Messages are processed using any transport supported by [Shuttle.Hopper.Plugins](/shuttle-hopper/implementations/plugins); see [Configuration](/shuttle-pigeon/configuration#transports).
+Messages are processed using any transport supported by [Shuttle.Plugins](/shuttle-hopper/implementations/plugins); see [Configuration](/shuttle-pigeon/configuration#transports).

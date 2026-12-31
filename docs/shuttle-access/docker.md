@@ -102,10 +102,10 @@ docker run -d \
 
 ## Transport
 
-The server and the web API do not contain any transport. Use the following to copy the Azure Storage Queues transport to the `access-transports` volume, which is used by both; the container exits once this has been done:
+The server and the web API do not contain any transport. Use the following to copy the Azure Storage Queues transport to the `access-plugins` volume, which is used by both; the container exits once this has been done:
 
 ```shell
-docker run --rm -v access-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+docker run --rm -v access-plugins:/target shuttle/hopper-transport-azurestoragequeues:24.0.0
 ```
 
 To use another version of the transport, run the image with that version and restart the server and the web API.  See [Adding a transport](/shuttle-access/configuration#adding-a-transport) for more information.
@@ -129,12 +129,12 @@ docker run ^
   --restart always ^
   -e "DOTNET_ENVIRONMENT=Development" ^
   -e "CONFIGURATION_FOLDER=." ^
-  -e "TRANSPORTS_FOLDER=/transports" ^
+  -e "PLUGINS_FOLDER=/plugins" ^
   --name access-server ^
   --hostname access-server ^
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.access.server/appsettings.json ^
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.server/Shuttle.Hopper.AzureStorageQueues.settings.json ^
-  -v access-transports:/transports:ro ^
+  -v access-plugins:/plugins:ro ^
   -d shuttle/access-server:latest
 ```
 ```ps [ps]
@@ -143,12 +143,12 @@ docker run `
   --restart always `
   -e "DOTNET_ENVIRONMENT=Development" `
   -e "CONFIGURATION_FOLDER=." `
-  -e "TRANSPORTS_FOLDER=/transports" `
+  -e "PLUGINS_FOLDER=/plugins" `
   --name access-server `
   --hostname access-server `
   -v <settings-folder>\server-appsettings.json:/opt/shuttle.access.server/appsettings.json `
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.server/Shuttle.Hopper.AzureStorageQueues.settings.json `
-  -v access-transports:/transports:ro `
+  -v access-plugins:/plugins:ro `
   -d shuttle/access-server:latest
 ```
 ```bash [bash]
@@ -157,12 +157,12 @@ docker run \
   --restart always \
   -e "DOTNET_ENVIRONMENT=Development" \
   -e "CONFIGURATION_FOLDER=." \
-  -e "TRANSPORTS_FOLDER=/transports" \
+  -e "PLUGINS_FOLDER=/plugins" \
   --name access-server \
   --hostname access-server \
   -v <settings-folder>/server-appsettings.json:/opt/shuttle.access.server/appsettings.json \
   -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.server/Shuttle.Hopper.AzureStorageQueues.settings.json \
-  -v access-transports:/transports:ro \
+  -v access-plugins:/plugins:ro \
   -d shuttle/access-server:latest
 ```
 :::
@@ -194,13 +194,13 @@ docker run ^
   --restart always ^
   -e "ASPNETCORE_ENVIRONMENT=Development" ^
   -e "CONFIGURATION_FOLDER=." ^
-  -e "TRANSPORTS_FOLDER=/transports" ^
+  -e "PLUGINS_FOLDER=/plugins" ^
   -p 5599:8080 ^
   --name access-webapi ^
   --hostname access-webapi ^
   -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.access.webapi/appsettings.json ^
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json ^
-  -v access-transports:/transports:ro ^
+  -v access-plugins:/plugins:ro ^
   -d shuttle/access-webapi:latest
 ```
 ```ps [ps]
@@ -209,13 +209,13 @@ docker run `
   --restart always `
   -e "ASPNETCORE_ENVIRONMENT=Development" `
   -e "CONFIGURATION_FOLDER=." `
-  -e "TRANSPORTS_FOLDER=/transports" `
+  -e "PLUGINS_FOLDER=/plugins" `
   -p 5599:8080 `
   --name access-webapi `
   --hostname access-webapi `
   -v <settings-folder>\webapi-appsettings.json:/opt/shuttle.access.webapi/appsettings.json `
   -v <settings-folder>\Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json `
-  -v access-transports:/transports:ro `
+  -v access-plugins:/plugins:ro `
   -d shuttle/access-webapi:latest
 ```
 ```bash [bash]
@@ -224,13 +224,13 @@ docker run \
   --restart always \
   -e "ASPNETCORE_ENVIRONMENT=Development" \
   -e "CONFIGURATION_FOLDER=." \
-  -e "TRANSPORTS_FOLDER=/transports" \
+  -e "PLUGINS_FOLDER=/plugins" \
   -p 5599:8080 \
   --name access-webapi \
   --hostname access-webapi \
   -v <settings-folder>/webapi-appsettings.json:/opt/shuttle.access.webapi/appsettings.json \
   -v <settings-folder>/Shuttle.Hopper.AzureStorageQueues.settings.json:/opt/shuttle.access.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json \
-  -v access-transports:/transports:ro \
+  -v access-plugins:/plugins:ro \
   -d shuttle/access-webapi:latest
 ```
 :::

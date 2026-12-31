@@ -19,14 +19,14 @@ services:
         image: shuttle/hopper-transport-azurestoragequeues:24.0.0
         volumes:
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /target
     server:
         image:
             shuttle/pigeon-server:latest
         environment:
             - CONFIGURATION_FOLDER=.
-            - TRANSPORTS_FOLDER=/transports
+            - PLUGINS_FOLDER=/plugins
         depends_on:
             azurite:
                 condition: service_started
@@ -42,8 +42,8 @@ services:
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.pigeon.server/Shuttle.Hopper.AzureStorageQueues.settings.json
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /plugins
               read_only: true
     web-api:
         image:
@@ -51,7 +51,7 @@ services:
         environment:
             - ASPNETCORE_URLS=http://*:5268
             - CONFIGURATION_FOLDER=.
-            - TRANSPORTS_FOLDER=/transports
+            - PLUGINS_FOLDER=/plugins
         depends_on:
             azurite:
                 condition: service_started
@@ -69,15 +69,15 @@ services:
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.pigeon.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /plugins
               read_only: true
 
 volumes:
-    transports:
+    plugins:
 ```
 
-The server and the web API do not contain any transport.  The `transport` container copies the Azure Storage Queues transport to the `transports` volume and then exits, after which the server and the web API are started.
+The server and the web API do not contain any transport.  The `transport` container copies the Azure Storage Queues transport to the `plugins` volume and then exits, after which the server and the web API are started.
 
 You will also notice some bindings to the following files:-
 

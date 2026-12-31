@@ -183,7 +183,7 @@ const implementations = [
                 link: '/shuttle-hopper/implementations/overview'
             },
             {
-                text: 'Transport Plugins',
+                text: 'Plugins',
                 link: '/shuttle-hopper/implementations/plugins'
             },
         ]

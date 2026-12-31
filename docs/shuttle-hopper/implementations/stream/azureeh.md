@@ -8,7 +8,7 @@ Azure Event Hubs implementation for use with Shuttle.Hopper.
 dotnet add package Shuttle.Hopper.AzureEventHubs
 ```
 
-An application may also load this transport at runtime, without referencing the package, as a [transport plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.AzureEventHubs.settings.json` file.
+An application may also load this transport at runtime, without referencing the package, as a [plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.AzureEventHubs.settings.json` file.
 
 ## Configuration
 

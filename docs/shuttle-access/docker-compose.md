@@ -19,8 +19,8 @@ services:
         image: shuttle/hopper-transport-azurestoragequeues:24.0.0
         volumes:
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /target
     server:
         image:
             shuttle/access-server:latest
@@ -28,7 +28,7 @@ services:
         environment:
             - DOTNET_ENVIRONMENT=Development
             - CONFIGURATION_FOLDER=.
-            - TRANSPORTS_FOLDER=/transports
+            - PLUGINS_FOLDER=/plugins
         depends_on:
             azurite:
                 condition: service_started
@@ -44,8 +44,8 @@ services:
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.access.server/Shuttle.Hopper.AzureStorageQueues.settings.json
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /plugins
               read_only: true
     web-api:
         image:
@@ -55,7 +55,7 @@ services:
             - ASPNETCORE_ENVIRONMENT=Development
             - ASPNETCORE_URLS=http://*:5599
             - CONFIGURATION_FOLDER=.
-            - TRANSPORTS_FOLDER=/transports
+            - PLUGINS_FOLDER=/plugins
         depends_on:
             azurite:
                 condition: service_started
@@ -73,8 +73,8 @@ services:
               source: ./Shuttle.Hopper.AzureStorageQueues.settings.json
               target: /opt/shuttle.access.webapi/Shuttle.Hopper.AzureStorageQueues.settings.json
             - type: volume
-              source: transports
-              target: /transports
+              source: plugins
+              target: /plugins
               read_only: true
     front-end:
         image:
@@ -88,10 +88,10 @@ services:
             - "3000:80"
 
 volumes:
-    transports:
+    plugins:
 ```
 
-The server and the web API do not contain any transport.  The `transport` container copies the Azure Storage Queues transport to the `transports` volume and then exits, after which the server and the web API are started.
+The server and the web API do not contain any transport.  The `transport` container copies the Azure Storage Queues transport to the `plugins` volume and then exits, after which the server and the web API are started.
 
 `VITE_RECALL_API_URL`, `VITE_ABACUS_API_URL` and `VITE_SCHEDULING_API_URL` may be left empty, but should not be removed.  An area is only shown in the front-end when its URL has been specified.  To manage schedules, set `VITE_SCHEDULING_API_URL` to the URL of the `Shuttle.Hopper.Scheduling` web API, as reached from the browser.
 

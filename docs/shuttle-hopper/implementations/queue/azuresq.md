@@ -6,7 +6,7 @@
 dotnet add package Shuttle.Hopper.AzureStorageQueues
 ```
 
-An application may also load this transport at runtime, without referencing the package, as a [transport plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.AzureStorageQueues.settings.json` file.
+An application may also load this transport at runtime, without referencing the package, as a [plugin](/shuttle-hopper/implementations/plugins) that is configured in a `Shuttle.Hopper.AzureStorageQueues.settings.json` file.
 
 In order to make use of the `AzureStorageQueue` you will need access to an Azure Storage account or use the [Azurite](https://docs.microsoft.com/en-us/azure/storage/common/storage-use-azurite) emulator for local Azure Storage development.
 

@@ -13,7 +13,7 @@ is selected and configured.
 ## Transports
 
 `Shuttle.Access.Server` and `Shuttle.Access.WebApi` do not reference any Hopper transport. Transports are loaded when
-the application starts, using [transport plugins](/shuttle-hopper/implementations/plugins), so any of the
+the application starts, using [plugins](/shuttle-hopper/implementations/plugins), so any of the
 [supported transports](/shuttle-hopper/implementations/plugins#supported-transports) may be used without changing
 Shuttle.Access.
 
@@ -21,7 +21,7 @@ Each transport requires its binaries and a settings file, whose names are case-s
 
 | Location | Contents |
 | --- | --- |
-| `{TRANSPORTS_FOLDER}/{transport}` | The binaries of the transport. The `TRANSPORTS_FOLDER` environment variable is optional and defaults to the `transports` folder of the application. |
+| `{PLUGINS_FOLDER}/Shuttle.Hopper.{transport}` | The binaries of the transport. The `PLUGINS_FOLDER` environment variable is optional and defaults to the `plugins` folder of the application. |
 | `{CONFIGURATION_FOLDER}/Shuttle.Hopper.{transport}.settings.json` | The settings of the transport, next to `appsettings.json`. A transport is only loaded when this file exists, and at least one is required. |
 
 The transport used for a queue is selected by the scheme of its URI, and the URI host selects the child key of
@@ -57,18 +57,20 @@ The URIs are specified in `appsettings.json`:
 
 The web API's `MessageRoutes` URI must point at the same transport as the server's work queue.
 
-Any option may be overridden in the `Shuttle:Hopper:Transports:{transport}:Options` section of the application's
+Any option may be overridden in the `Shuttle:Plugins:Shuttle.Hopper.{transport}:Options` section of the application's
 configuration, for example using an environment variable:
 
 ```text
-Shuttle__Hopper__Transports__RabbitMQ__Options__local__Password
+Shuttle__Plugins__Shuttle.Hopper.RabbitMQ__Options__local__Password
 ```
+
+The name contains dots, which Docker accepts but the `export` command of `bash` does not.
 
 ### Adding a transport
 
 The Docker images do not contain any transport. Each transport is available as an image that contains only its binaries,
 such as `shuttle/hopper-transport-azurestoragequeues`; see
-[Transport images](/shuttle-hopper/implementations/plugins#transport-images) for all of them. The tag is the version of
+[Plugin images](/shuttle-hopper/implementations/plugins#plugin-images) for all of them. The tag is the version of
 `Shuttle.Hopper`, and has to have the same major version as that used by Shuttle.Access, which is `24` for
 Shuttle.Access `13.0.0`.
 
@@ -77,10 +79,10 @@ Shuttle.Access `13.0.0`.
 Copy the transport to a volume, which is used by both the server and the web API:
 
 ```powershell
-docker run --rm -v access-transports:/transports shuttle/hopper-transport-azurestoragequeues:24.0.0
+docker run --rm -v access-plugins:/target shuttle/hopper-transport-azurestoragequeues:24.0.0
 ```
 
-Then mount the volume, and the settings file of the transport, in each container, and set `TRANSPORTS_FOLDER` to the
+Then mount the volume, and the settings file of the transport, in each container, and set `PLUGINS_FOLDER` to the
 folder where the volume is mounted. See the [Docker](/shuttle-access/docker) and
 [Docker Compose](/shuttle-access/docker-compose) guides for the complete commands.
 
@@ -98,7 +100,7 @@ template: {
       name: 'transport'
       image: transportImage
       volumeMounts: [
-        { volumeName: 'transports', mountPath: '/transports' }
+        { volumeName: 'plugins', mountPath: '/target' }
       ]
     }
   ]
@@ -108,16 +110,16 @@ template: {
       image: accessServerImage
       env: [
         { name: 'CONFIGURATION_FOLDER', value: '/configuration' }
-        { name: 'TRANSPORTS_FOLDER', value: '/transports' }
+        { name: 'PLUGINS_FOLDER', value: '/plugins' }
       ]
       volumeMounts: [
-        { volumeName: 'transports', mountPath: '/transports' }
+        { volumeName: 'plugins', mountPath: '/plugins' }
         { volumeName: 'configuration', mountPath: '/configuration' }
       ]
     }
   ]
   volumes: [
-    { name: 'transports', storageType: 'EmptyDir' }
+    { name: 'plugins', storageType: 'EmptyDir' }
     {
       name: 'configuration'
       storageType: 'Secret'
@@ -133,30 +135,30 @@ template: {
 #### Custom image
 
 The transport may also be included in an image that is based on that of Shuttle.Access, in which case
-`TRANSPORTS_FOLDER` is not required:
+`PLUGINS_FOLDER` is not required:
 
 ::: code-group
 ```dockerfile [server]
 FROM shuttle/access-server:latest
 
-COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.server/transports/
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.server/plugins/
 ```
 ```dockerfile [web API]
 FROM shuttle/access-webapi:latest
 
-COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.webapi/transports/
+COPY --from=shuttle/hopper-transport-azurestoragequeues:24.0.0 /plugins/ /opt/shuttle.access.webapi/plugins/
 ```
 :::
 
 #### Other transports
 
 A transport that does not have an image is downloaded using the
-[`get-transport.ps1`](https://github.com/Shuttle/Shuttle.Access/blob/master/.package/get-transport.ps1) script, which
+[`get-plugin.ps1`](https://github.com/Shuttle/Shuttle.Access/blob/master/.package/get-plugin.ps1) script, which
 requires PowerShell, the .NET SDK and access to the NuGet sources. The folder that it creates may be mounted, or copied
 to a custom image:
 
 ```powershell
-./get-transport.ps1 -Package {package} -Version {version} -Runtime linux-x64
+./get-plugin.ps1 -Package {package} -Version {version} -Runtime linux-x64
 ```
 
 ## `Shuttle:Access` — shared

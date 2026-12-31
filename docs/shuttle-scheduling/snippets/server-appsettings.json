@@ -5,6 +5,7 @@
     }
   },
   "ConnectionStrings": {
-    "Scheduling": "Data Source=database;Initial Catalog=Scheduling;user id=sa;password=Pass!000;TrustServerCertificate=true"
+    "Scheduling": "Data Source=database;Initial Catalog=Scheduling;user id=sa;password=Pass!000;TrustServerCertificate=true",
+    "Subscription": "Data Source=database;Initial Catalog=Scheduling;user id=sa;password=Pass!000;TrustServerCertificate=true"
   }
 }
