@@ -2,6 +2,22 @@
 
 Notable changes across the Shuttle packages, newest first. For the move to `v21`, see the [upgrade guide](/upgrade-v21).
 
+## 2027-01 — Shuttle.Recall projections are locked during immediate handling
+
+With [immediate consistency](/shuttle-recall/projections/overview#immediate-consistency), an event could be handled immediately and by the event processor at the same time.  A projection is now locked while it handles events immediately.  See [Shuttle.Recall.SqlServer.EventProcessing](/shuttle-recall/projections/sql-server#immediate-consistency).
+
+The failure count and message of a projection are now cleared once the projection processes an event successfully, so that the `ProjectionProcessorFailureDurations` only apply to consecutive failures.
+
+**BREAKING**: the `IProjectionEventService` interface has changed, which affects custom implementations.
+
+| Change | Upgrading |
+| --- | --- |
+| `IProjectionEventService.ProjectionEventHandledAsync` has been replaced by [`HandleImmediatelyAsync`](/shuttle-recall/projections/overview#handleimmediatelyasync) | Invoke `handle` for each event while the event processor cannot process the projection, and record the event as handled when it returns `true` |
+| The events of a save are handled by one projection at a time, where previously each event was handled by all the projections before the next event | Ensure that the handlers of a projection do not rely on another projection having handled an earlier event of the same save |
+| A save waits for a projection that the event processor is busy with | Set `SqlServerEventProcessingOptions.ImmediateConsistencyLockTimeout` if the default of 5 seconds is not suitable |
+
+Available in the `Shuttle.Recall` packages from version `25.0.0`.
+
 ## 2027-01 — Shuttle.Access transports loaded as plugins
 
 `Shuttle.Access.Server` and `Shuttle.Access.WebApi` no longer reference any transport.  They load the configured transports when they start, using [plugins](/shuttle-hopper/implementations/plugins), so any supported transport can be used without changing Shuttle.Access.  The Docker images do not contain any transport; each is available as a [Docker image](/shuttle-hopper/implementations/plugins#plugin-images).  See [Transports](/shuttle-access/configuration#transports).

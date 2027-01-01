@@ -154,7 +154,9 @@ When turned on globally, `IncludedProjections`/`ExcludedProjections` on `Immedia
 
 Immediate consistency is performed by the `IImmediateConsistencyMiddleware`, the last middleware of the `SaveEventStreamMiddleware` (see [Middleware](/shuttle-recall/middleware)), and requires an `IProjectionEventService` to be registered.
 
-If a projection's handler throws while being invoked immediately, the event is not lost.  `RecallOptions.EventProcessing.ImmediateConsistencyFailed` is raised, and the `EventProcessor` will still pick up and retry the event on its next pass, just as it would for any other event:
+The events of a save are handled by one projection at a time, in order, before the next projection handles them.  While a projection handles events immediately, the `EventProcessor` does not process that projection, so an event is not handled by both at the same time.
+
+If a projection's handler throws while being invoked immediately, or the projection remains busy in the `EventProcessor` for too long, the event is not lost.  `RecallOptions.EventProcessing.ImmediateConsistencyFailed` is raised, and the `EventProcessor` will still pick up and retry the event on its next pass, just as it would for any other event:
 
 ```c#
 options.EventProcessing.ImmediateConsistencyFailed += (args, cancellationToken) =>
@@ -178,11 +180,11 @@ public interface IProjectionEventService
     Task<ProjectionEvent?> RetrieveAsync(IMiddlewareContext<EventProcessingState> context, CancellationToken cancellationToken = default);
     Task DeferAsync(IMiddlewareContext<EventProcessingState> context, CancellationToken cancellationToken = default);
     Task EventProcessingFailedAsync(IMiddlewareContext<EventProcessingState> context, Exception exception, CancellationToken cancellationToken = default);
-    Task ProjectionEventHandledAsync(string projectionName, Guid eventId, CancellationToken cancellationToken = default);
+    Task HandleImmediatelyAsync(string projectionName, IReadOnlyCollection<PrimitiveEvent> primitiveEvents, Func<PrimitiveEvent, Task<bool>> handle, CancellationToken cancellationToken = default);
 }
 ```
 
-Each method, other than `ProjectionEventHandledAsync`, is called by a middleware of the `EventProcessingMiddleware` (see [Middleware](/shuttle-recall/middleware)) and receives the `IMiddlewareContext<EventProcessingState>` of the invocation.  The `EventProcessingState` exposes the following:
+Each method, other than `HandleImmediatelyAsync`, is called by a middleware of the `EventProcessingMiddleware` (see [Middleware](/shuttle-recall/middleware)) and receives the `IMiddlewareContext<EventProcessingState>` of the invocation.  The `EventProcessingState` exposes the following:
 
 | Member | Description |
 |--------|-------------|
@@ -225,10 +227,18 @@ Called by the `IHandleEventMiddleware` when a handler has requested that the cur
 
 Called by the `IEventProcessingFailureMiddleware`, the outermost middleware of the `EventProcessingMiddleware`, when any of the following middleware throws, giving the implementation a chance to roll back, record the failure, and defer the projection (see `ProjectionProcessorFailureDurations` under [Configuration](#configuration)).  `context.State.ProjectionEvent` is `null` when the failure occurred before a projection event was retrieved.  The invocation is then aborted.
 
-### ProjectionEventHandledAsync
+### HandleImmediatelyAsync
 
 ```c#
-Task ProjectionEventHandledAsync(string projectionName, Guid eventId, CancellationToken cancellationToken = default);
+Task HandleImmediatelyAsync(string projectionName, IReadOnlyCollection<PrimitiveEvent> primitiveEvents, Func<PrimitiveEvent, Task<bool>> handle, CancellationToken cancellationToken = default);
 ```
 
-Records that `projectionName` has already handled the event identified by `eventId`, via immediate consistency. `RetrieveAsync` uses this so the eventual event processor skips re-invoking the handler for that event while still advancing the projection's checkpoint across it — see [Immediate Consistency](#immediate-consistency) and [Shuttle.Recall.SqlServer.EventProcessing](/shuttle-recall/projections/sql-server#immediate-consistency).
+Called by the `IImmediateConsistencyMiddleware` for each projection that handles any of the events that have just been saved to an event stream.  The implementation is responsible for the following:
+
+- Ensuring that the event processor does not process the projection in the meantime.
+- Invoking `handle` for each of the `primitiveEvents`, in order, except for those that the event processor has already processed.
+- Recording the event as handled when `handle` returns `true`.  When the handler throws, `handle` raises `ImmediateConsistencyFailed` and returns `false`.
+
+When the method itself throws, e.g. since the projection could not be locked in time, `ImmediateConsistencyFailed` is raised for the remaining events, which are left to the event processor.
+
+`RetrieveAsync` uses the recorded events so that the eventual event processor skips re-invoking the handler for that event while still advancing the projection's checkpoint across it — see [Immediate Consistency](#immediate-consistency) and [Shuttle.Recall.SqlServer.EventProcessing](/shuttle-recall/projections/sql-server#immediate-consistency).
